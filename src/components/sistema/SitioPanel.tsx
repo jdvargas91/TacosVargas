@@ -12,7 +12,7 @@ import {
 import { useToast } from "@/context/ToastContext";
 import { cn } from "@/lib/cn";
 
-const GALLERY_LIMIT = 6;
+const GALLERY_LIMIT = 12;
 
 const siteTabs = [
   { id: "negocio", label: "Negocio" },
@@ -183,6 +183,7 @@ export function SitioPanel() {
           <Field label="Slogan" value={biz.slogan} onChange={(v) => setBiz({ ...biz, slogan: v })} />
           <Field label="Teléfono" value={biz.phone} onChange={(v) => setBiz({ ...biz, phone: v })} />
           <Field label="WhatsApp (intl)" value={biz.whatsapp} onChange={(v) => setBiz({ ...biz, whatsapp: v })} />
+          <Field label="Correo" value={biz.email} onChange={(v) => setBiz({ ...biz, email: v })} />
           <Field label="Horario (texto)" value={biz.hours.label} onChange={(v) => setBiz({ ...biz, hours: { ...biz.hours, label: v } })} />
           <Field label="Días" value={biz.hours.days} onChange={(v) => setBiz({ ...biz, hours: { ...biz.hours, days: v } })} />
           <Field label="Abre (HH:MM)" value={biz.hours.opens} onChange={(v) => setBiz({ ...biz, hours: { ...biz.hours, opens: v } })} />
@@ -373,7 +374,7 @@ export function SitioPanel() {
             <p className="mt-1 text-sm text-clay">
               Hasta {GALLERY_LIMIT} fotos. El orden de la lista es el orden de las tarjetas.
               {galleryDraft.shots.length > GALLERY_LIMIT
-                ? " Hay fotos de más: al guardar se conservan solo las primeras 6."
+                ? ` Hay fotos de más: al guardar se conservan solo las primeras ${GALLERY_LIMIT}.`
                 : ""}
             </p>
           </div>

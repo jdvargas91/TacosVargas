@@ -261,33 +261,18 @@ export function CatalogoPanel() {
                   </Field>
                 </>
               ) : (
-                <>
-                  <div className="md:col-span-2">
-                    <Switch
-                      checked={form.hasSizes}
-                      onCheckedChange={(hasSizes) =>
-                        setForm({
-                          ...form,
-                          hasSizes,
-                          priceChica: hasSizes ? form.priceChica || "22" : form.priceChica,
-                          priceGrande: hasSizes ? form.priceGrande || "38" : form.priceGrande,
-                        })
-                      }
-                      label="Agua con tamaños (chica / grande)"
-                      description="El cliente elige el tamaño en la ficha. Chica $22 y grande $38 por defecto."
-                    />
-                  </div>
-                  {form.hasSizes ? (
-                    <Field label="Sabores / notas" hint="Opcional. No pongas agua ni azúcar. Sepáralos con coma" className="md:col-span-2">
-                      <input
-                        value={form.ingredients}
-                        onChange={(e) => setForm({ ...form, ingredients: e.target.value })}
-                        className={fieldClass}
-                        placeholder="Ej. Chía"
-                      />
-                    </Field>
-                  ) : null}
-                </>
+                <Field
+                  label="Sabores"
+                  hint="Para Aguas chicas/grandes. El cliente elige uno; no cambia el precio. Sepáralos con coma"
+                  className="md:col-span-2"
+                >
+                  <input
+                    value={form.ingredients}
+                    onChange={(e) => setForm({ ...form, ingredients: e.target.value, hasSizes: false })}
+                    className={fieldClass}
+                    placeholder="Jamaica, Piña, Limón con chía…"
+                  />
+                </Field>
               )}
               {form.kind === "drink" && form.hasSizes ? (
                 <>
@@ -443,7 +428,13 @@ export function CatalogoPanel() {
                         </p>
                       </div>
                       <p className="mt-0.5 text-xs text-clay sm:text-sm">
-                        {product.kind === "drink" ? (productHasSizes(product) ? "Agua fresca" : "Bebida") : "Taco"}
+                        {product.kind === "drink"
+                          ? product.flavors?.length
+                            ? "Aguas"
+                            : productHasSizes(product)
+                              ? "Agua fresca"
+                              : "Bebida"
+                          : "Taco"}
                         {product.soldOut ? (
                           <>
                             <span className="mx-1.5 text-ink/25">·</span>
@@ -706,19 +697,20 @@ function ProductEditor({
             </Field>
           </>
         ) : (
-          <>
-            <Switch
-              checked={hasSizes}
-              onCheckedChange={setHasSizes}
-              label="Agua con tamaños (chica / grande)"
-              description="Actívalo para jamaica, piña y demás aguas frescas. El cliente elige el tamaño."
+          <Field
+            label="Sabores"
+            hint="Para Aguas chicas/grandes. El cliente elige uno en la ficha; no cambia el precio"
+          >
+            <input
+              value={ingredients}
+              onChange={(e) => {
+                setIngredients(e.target.value);
+                setHasSizes(false);
+              }}
+              className={fieldClass}
+              placeholder="Jamaica, Piña, Limón con chía…"
             />
-            {hasSizes ? (
-              <Field label="Sabores / notas" hint="Opcional. No pongas agua ni azúcar">
-                <input value={ingredients} onChange={(e) => setIngredients(e.target.value)} className={fieldClass} />
-              </Field>
-            ) : null}
-          </>
+          </Field>
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">

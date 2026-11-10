@@ -22,6 +22,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/Select";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -117,6 +118,8 @@ export function PedidosPanel() {
   const [error, setError] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<OrderRow | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -176,9 +179,56 @@ export function PedidosPanel() {
     return true;
   });
 
+  async function confirmCancelOrder() {
+    if (!supabase || !cancelTarget) return;
+    const id = cancelTarget.id;
+    const previous = orders.find((item) => item.id === id) ?? cancelTarget;
+    if (previous.status === "entregado") {
+      toast.error("Pedido no cancelado", "Un pedido Pagado no se puede cancelar.");
+      setCancelTarget(null);
+      return;
+    }
+    setCancellingId(id);
+    const { error: rpcError } = await supabase.rpc("staff_cancel_order", { p_order_id: id });
+    if (rpcError) {
+      const missing = /could not find the function|PGRST202|schema cache/i.test(rpcError.message);
+      if (!missing) {
+        setError(rpcError.message);
+        toast.error("Pedido no cancelado", rpcError.message);
+        setCancellingId(null);
+        return;
+      }
+      // Fallback si aún no está el RPC: cancela el estado y, si hay permiso, restaura stock.
+      const { error: updateError } = await supabase.from("orders").update({ status: "cancelado" }).eq("id", id);
+      if (updateError) {
+        setError(updateError.message);
+        toast.error("Pedido no cancelado", updateError.message);
+        setCancellingId(null);
+        return;
+      }
+      for (const item of previous.items ?? []) {
+        if (!item?.id || !item.qty) continue;
+        await supabase.rpc("adjust_product_stock", {
+          p_product_id: item.id,
+          p_delta: item.qty,
+          p_reason: "Cancelación de pedido",
+        });
+      }
+    }
+    setOrders((current) => current.map((item) => (item.id === id ? { ...item, status: "cancelado" } : item)));
+    toast.success("Pedido cancelado", "El pedido salió de proceso y el stock volvió al menú.");
+    setCancellingId(null);
+    setCancelTarget(null);
+  }
+
   async function updateStatus(id: string, status: OrderRow["status"]) {
     if (!supabase) return;
     const previous = orders.find((item) => item.id === id);
+    if (status === "cancelado") {
+      if (previous) setCancelTarget(previous);
+      return;
+    }
+
     const { error: updateError } = await supabase.from("orders").update({ status }).eq("id", id);
     if (updateError) {
       setError(updateError.message);
@@ -361,18 +411,17 @@ export function PedidosPanel() {
           const code = formatOrderCode(order.order_number, order.id);
           const customerName = order.customer_name?.trim() || "Sin nombre";
           const hasProof = Boolean(order.payment_proof_url);
-          const flow = orderStatusChoices(order.source);
-          const statusValues =
-            flow.includes(order.status) || order.status === "en_camino" || order.status === "cancelado"
-              ? flow
-              : [order.status, ...flow];
+          const flow = orderStatusChoices(order.source, order.status);
+          const statusValues = flow.includes(order.status) ? flow : [order.status, ...flow];
           const statusOptions = statusValues.map((status) => ({
             value: status,
             label: ORDER_STATUS_LABELS[status],
           }));
           const StatusIcon = STATUS_ICONS[order.status];
           const isPaid = order.status === "entregado";
-          const needsAttention = !isPaid && order.status !== "cancelado";
+          const isCancelled = order.status === "cancelado";
+          const needsAttention = !isPaid && !isCancelled;
+          const canCancel = needsAttention;
 
           return (
             <article
@@ -456,6 +505,7 @@ export function PedidosPanel() {
                   value={statusValues.includes(order.status) ? order.status : statusValues[0]}
                   onValueChange={(v) => void updateStatus(order.id, v as OrderRow["status"])}
                   options={statusOptions}
+                  disabled={isCancelled}
                   aria-label={
                     needsAttention
                       ? `Estado del pedido ${code}. Para cerrarlo elige Pagado.`
@@ -576,11 +626,16 @@ export function PedidosPanel() {
                         {item.qty}×
                       </span>
                       <span className="min-w-0 flex-1 truncate font-medium text-ink">{item.name}</span>
-                      {item.tortillas || item.size ? (
+                      {item.tortillas || item.size || item.flavor ? (
                         <span className="flex shrink-0 flex-wrap justify-end gap-1">
                           {item.tortillas ? (
                             <span className="inline-flex rounded-full border border-terracotta/25 bg-gold/15 px-1.5 py-px text-[10px] font-semibold text-ink">
                               {item.tortillas} tort.
+                            </span>
+                          ) : null}
+                          {item.flavor ? (
+                            <span className="inline-flex rounded-full border border-terracotta/25 bg-gold/15 px-1.5 py-px text-[10px] font-semibold text-ink">
+                              {item.flavor}
                             </span>
                           ) : null}
                           {item.size ? (
@@ -598,14 +653,29 @@ export function PedidosPanel() {
                     <span className="mr-1.5 text-[11px] font-medium text-clay">Total</span>
                     {formatMxn(order.total_cents)}
                   </p>
-                  {canEditCounter ? (
-                    <Link
-                      to={`/sistema/mostrador?edit=${order.id}`}
-                      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-ink/15 bg-white px-3 text-xs font-medium text-ink transition hover:border-ink/25"
-                    >
-                      <Pencil size={14} aria-hidden />
-                      Editar
-                    </Link>
+                  {canCancel || canEditCounter ? (
+                    <div className="flex shrink-0 items-center gap-2">
+                      {canCancel ? (
+                        <button
+                          type="button"
+                          disabled={cancellingId === order.id}
+                          onClick={() => setCancelTarget(order)}
+                          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-terracotta/35 bg-white px-3 text-xs font-medium text-terracotta transition hover:border-terracotta/55 hover:bg-terracotta/5 disabled:opacity-50"
+                        >
+                          <Ban size={14} aria-hidden />
+                          {cancellingId === order.id ? "Cancelando…" : "Cancelar"}
+                        </button>
+                      ) : null}
+                      {canEditCounter ? (
+                        <Link
+                          to={`/sistema/mostrador?edit=${order.id}`}
+                          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-ink/15 bg-white px-3 text-xs font-medium text-ink transition hover:border-ink/25"
+                        >
+                          <Pencil size={14} aria-hidden />
+                          Editar
+                        </Link>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               </div>
@@ -639,6 +709,23 @@ export function PedidosPanel() {
           />
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title="Cancelar pedido"
+        body={
+          cancelTarget
+            ? `¿Seguro que quieres cancelar el pedido ${formatOrderCode(cancelTarget.order_number, cancelTarget.id)}? Esta acción no se puede deshacer.`
+            : "¿Seguro que quieres cancelar este pedido? Esta acción no se puede deshacer."
+        }
+        confirmLabel="Sí, cancelar"
+        cancelLabel="Volver"
+        busy={Boolean(cancelTarget && cancellingId === cancelTarget.id)}
+        onCancel={() => {
+          if (!cancellingId) setCancelTarget(null);
+        }}
+        onConfirm={() => void confirmCancelOrder()}
+      />
     </div>
   );
 }

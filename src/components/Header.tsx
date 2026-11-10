@@ -10,12 +10,13 @@ import { useCart } from "@/context/CartContext";
 
 const links = [
   { href: "/#inicio", id: "inicio", label: "Inicio" },
-  { href: "/#quienes-somos", id: "quienes-somos", label: "Quiénes somos" },
   { href: "/#menu", id: "menu", label: "Menú" },
+  { href: "/#quienes-somos", id: "quienes-somos", label: "Quiénes somos" },
   { href: "/#cocina", id: "cocina", label: "Cocina" },
   { href: "/#galeria", id: "galeria", label: "Galería" },
   { href: "/#resenas", id: "resenas", label: "Reseñas" },
   { href: "/#ubicacion", id: "ubicacion", label: "Ubicación" },
+  { href: "/#contacto", id: "contacto", label: "Contacto" },
 ];
 
 export function Header() {
@@ -51,7 +52,7 @@ export function Header() {
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 768px)");
+    const media = window.matchMedia("(min-width: 1280px)");
     const onChange = () => {
       if (media.matches) setOpen(false);
     };
@@ -152,7 +153,7 @@ export function Header() {
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-[60] md:hidden"
+          className="fixed inset-0 z-[60] xl:hidden"
           initial={reduce ? { opacity: 1 } : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={reduce ? { opacity: 1 } : { opacity: 0 }}
@@ -269,7 +270,7 @@ export function Header() {
             <BrandLogo />
           </a>
 
-          <nav className="hidden items-center gap-4 text-[0.8125rem] md:flex lg:gap-5 lg:text-sm xl:gap-6" aria-label="Principal">
+          <nav className="hidden items-center gap-3 text-[0.8125rem] xl:flex xl:gap-4 xl:text-sm" aria-label="Principal">
             {links.map((link) => (
               <a
                 key={link.href}
@@ -324,7 +325,7 @@ export function Header() {
             </Link>
             <button
               type="button"
-              className={`grid h-11 w-11 place-items-center rounded-full md:hidden ${solid ? "border border-ink/15 text-ink" : "border border-tortilla/40 text-tortilla"
+              className={`grid h-11 w-11 place-items-center rounded-full xl:hidden ${solid ? "border border-ink/15 text-ink" : "border border-tortilla/40 text-tortilla"
                 }`}
               aria-label={open ? "Cerrar menú" : "Abrir menú"}
               aria-expanded={open}

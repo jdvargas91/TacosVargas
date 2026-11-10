@@ -37,6 +37,14 @@ export function formatOrderCode(orderNumber?: number | null, fallbackId?: string
   return "PEDIDO-?";
 }
 
-export function isProductAvailable(soldOut: boolean, stock: number) {
-  return !soldOut && stock > 0;
+/** Límite por línea mientras no se gestione inventario real. */
+export const MAX_ORDER_QTY_PER_PRODUCT = 99;
+
+/** Disponibilidad manual: solo la bandera `sold_out` (el stock en BD no bloquea por ahora). */
+export function isProductAvailable(soldOut: boolean, _stock?: number) {
+  return !soldOut;
+}
+
+export function maxQtyForProduct(soldOut: boolean) {
+  return isProductAvailable(soldOut) ? MAX_ORDER_QTY_PER_PRODUCT : 0;
 }

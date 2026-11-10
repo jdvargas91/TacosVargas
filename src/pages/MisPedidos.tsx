@@ -156,6 +156,14 @@ export function MisPedidos() {
         proofUrl = pub.publicUrl;
       }
 
+      const flavorNote = pending.items
+        .filter((item) => item.flavor)
+        .map((item) => `${item.qty}× ${item.name}`)
+        .join(" · ");
+      const notes = [pending.notes?.trim(), flavorNote ? `Sabores: ${flavorNote}` : ""]
+        .filter(Boolean)
+        .join("\n");
+
       const { data, error: rpcError } = await supabase.rpc("place_order", {
         p_customer_name: pending.name,
         p_phone: pending.phone || "—",
@@ -166,8 +174,9 @@ export function MisPedidos() {
           qty: item.qty,
           tortillas: item.tortillas,
           size: item.size,
+          flavor: item.flavor,
         })),
-        p_notes: pending.notes,
+        p_notes: notes,
         p_payment_proof_url: proofUrl,
         p_payment_method: isTransfer ? "tarjeta" : "presencial",
       });
@@ -263,7 +272,7 @@ export function MisPedidos() {
                 <ul className="divide-y divide-ink/8">
                   {pending.items.map((item) => (
                     <li
-                      key={`${item.id}-${item.tortillas ?? "x"}-${item.size ?? "x"}`}
+                      key={`${item.id}-${item.tortillas ?? "x"}-${item.size ?? "x"}-${item.flavor ?? "x"}`}
                       className="flex items-center justify-between gap-3 px-3 py-2.5"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
@@ -272,11 +281,16 @@ export function MisPedidos() {
                         </span>
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-ink">{item.name}</span>
-                          {item.tortillas || item.size ? (
+                          {item.tortillas || item.size || item.flavor ? (
                             <span className="mt-1 flex flex-wrap gap-1.5">
                               {item.tortillas ? (
                                 <span className="inline-flex rounded-full border border-terracotta/25 bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-ink">
                                   {item.tortillas} tortilla{item.tortillas === 1 ? "" : "s"}
+                                </span>
+                              ) : null}
+                              {item.flavor ? (
+                                <span className="inline-flex rounded-full border border-terracotta/25 bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-ink">
+                                  {item.flavor}
                                 </span>
                               ) : null}
                               {item.size ? (
@@ -481,11 +495,16 @@ export function MisPedidos() {
                             </span>
                             <span className="min-w-0">
                               <span className="block truncate text-sm font-medium text-ink">{item.name}</span>
-                              {(item.kind === "taco" && item.tortillas) || item.size ? (
+                              {(item.kind === "taco" && item.tortillas) || item.size || item.flavor ? (
                                 <span className="mt-1 flex flex-wrap gap-1.5">
                                   {item.kind === "taco" && item.tortillas ? (
                                     <span className="inline-flex rounded-full border border-terracotta/25 bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-ink">
                                       {item.tortillas} tortilla{item.tortillas === 1 ? "" : "s"}
+                                    </span>
+                                  ) : null}
+                                  {item.flavor ? (
+                                    <span className="inline-flex rounded-full border border-terracotta/25 bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-ink">
+                                      {item.flavor}
                                     </span>
                                   ) : null}
                                   {item.size ? (

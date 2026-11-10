@@ -11,6 +11,7 @@ export type BusinessContent = {
   slogan: string;
   phone: string;
   whatsapp: string;
+  email: string;
   hours: {
     label: string;
     days: string;
@@ -126,7 +127,7 @@ const defaultKitchen: KitchenContent = {
 };
 
 const defaultGallery: GalleryContent = {
-  headline: "El primer bocado",
+  headline: "Galería",
   bandImage: "/hero.webp",
   shots: [
     {
@@ -181,6 +182,7 @@ function asBusiness(value: unknown): BusinessContent {
     slogan: v.slogan ?? fallbackBusiness.slogan,
     phone: v.phone ?? fallbackBusiness.phone,
     whatsapp: v.whatsapp ?? fallbackBusiness.whatsapp,
+    email: v.email ?? fallbackBusiness.email,
     hours: {
       label: v.hours?.label ?? fallbackBusiness.hours.label,
       days: v.hours?.days ?? fallbackBusiness.hours.days,
@@ -288,7 +290,18 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
             people,
           });
         }
-        if (section.id === "gallery") setGallery({ ...defaultGallery, ...content });
+        if (section.id === "gallery") {
+          const next = content as Partial<GalleryContent>;
+          const staleHeadline =
+            typeof next.headline === "string" &&
+            /recuerdos eternos|el primer bocado/i.test(next.headline.trim());
+          setGallery({
+            ...defaultGallery,
+            ...next,
+            headline: staleHeadline ? defaultGallery.headline : (next.headline ?? defaultGallery.headline),
+            shots: next.shots?.length ? next.shots : defaultGallery.shots,
+          });
+        }
       }
     }
 

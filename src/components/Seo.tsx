@@ -57,6 +57,7 @@ export function Seo({
     url: SITE_URL,
     image: imageUrl,
     telephone: `+${business.whatsapp}`,
+    email: business.email,
     priceRange: "$",
     servesCuisine: ["Mexicana", "Tacos", "Mariscos", "Desayunos"],
     acceptsReservations: false,

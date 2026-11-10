@@ -8,11 +8,20 @@ export type DrinkSize = {
   priceCents: number;
 };
 
-/** Tamaños y precios fijos de las aguas frescas. */
+/** @deprecated Las aguas ya no usan tamaños por sabor; se mantienen dos productos fijos. */
 export const AGUA_SIZES: DrinkSize[] = [
   { id: "chica", label: "Chica", priceCents: 2200 },
   { id: "grande", label: "Grande", priceCents: 3800 },
 ];
+
+/** Sabores disponibles para Aguas chicas y Aguas grandes (no afectan el precio). */
+export const AGUA_FLAVORS = [
+  "Jamaica",
+  "Piña",
+  "Limón con chía",
+  "Pepino limón",
+  "Carambola limón",
+] as const;
 
 export type Product = {
   id: string;
@@ -30,8 +39,13 @@ export type Product = {
   soldOut: boolean;
   isFeatured: boolean;
   sortOrder: number;
-  /** Si existe, la bebida se pide eligiendo tamaño (chica/grande). */
+  /**
+   * Legacy: precios por tamaño en un mismo sabor.
+   * El menú actual usa productos "Aguas chicas" / "Aguas grandes".
+   */
   sizes?: DrinkSize[];
+  /** Sabores elegibles en la ficha pública (no cambian el precio). */
+  flavors?: string[];
 };
 
 const tacoBase = {
@@ -174,97 +188,40 @@ export const seedProducts: Product[] = [
   {
     id: "a1a1a1a1-0001-4000-8000-000000000010",
     kind: "drink",
-    name: "Jamaica",
-    description: "Roja, ácida y bien fría. La que pide el taco de adobada.",
+    name: "Aguas chicas",
+    description: "Vaso chico de agua fresca. Elige el sabor al pedir.",
     longDescription:
-      "Flor de jamaica macerada hasta quedar profunda y con ese ácido que limpia el paladar. Ideal entre tacos picantes o cuando el calor de Manzanillo ya aprieta. Elige vaso chico o grande.",
-    ingredients: [],
+      "Agua fresca en vaso chico, bien fría. Jamaica, piña, limón con chía, pepino limón o carambola limón: eliges el sabor en la ficha; el precio es el del vaso.",
+    ingredients: [...AGUA_FLAVORS],
     weightGrams: 0,
-    serving: "Agua fresca",
+    serving: "Vaso chico",
     allergens: [],
     priceCents: 2200,
-    imageUrl: "/products/jamaica.webp",
+    imageUrl: "/products/aguas_chicas.webp",
     stock: 50,
     soldOut: false,
     isFeatured: false,
     sortOrder: 10,
-    sizes: AGUA_SIZES,
+    flavors: [...AGUA_FLAVORS],
   },
   {
     id: "a1a1a1a1-0001-4000-8000-000000000011",
     kind: "drink",
-    name: "Piña",
-    description: "Dulce tropical, jugosa, para acompañar camarón o pescado.",
+    name: "Aguas grandes",
+    description: "Vaso grande de agua fresca. Elige el sabor al pedir.",
     longDescription:
-      "Piña madura licuada, con cuerpo y un dulzor natural que no se siente empalagoso. Combina de maravilla con los tacos capeados. Elige vaso chico o grande.",
-    ingredients: [],
+      "Agua fresca en vaso grande, para cuando el calor de Manzanillo ya aprieta. Mismos sabores que la chica; eliges el sabor en la ficha y el precio es el del vaso grande.",
+    ingredients: [...AGUA_FLAVORS],
     weightGrams: 0,
-    serving: "Agua fresca",
+    serving: "Vaso grande",
     allergens: [],
-    priceCents: 2200,
-    imageUrl: "/products/pina.webp",
+    priceCents: 3800,
+    imageUrl: "/products/aguas_grandes.webp",
     stock: 50,
     soldOut: false,
     isFeatured: false,
     sortOrder: 11,
-    sizes: AGUA_SIZES,
-  },
-  {
-    id: "a1a1a1a1-0001-4000-8000-000000000014",
-    kind: "drink",
-    name: "Limón con chía",
-    description: "Cítrica, ligera y con la semilla que refresca de verdad.",
-    longDescription:
-      "Limón recién exprimido con chía hidratada: ácida, limpia y con textura. Es el vaso que se pide cuando quieres algo más vivo que un refresco. Elige tamaño chico o grande.",
-    ingredients: ["Chía"],
-    weightGrams: 0,
-    serving: "Agua fresca",
-    allergens: [],
-    priceCents: 2200,
-    imageUrl: "/products/limon_chia.webp",
-    stock: 50,
-    soldOut: false,
-    isFeatured: false,
-    sortOrder: 12,
-    sizes: AGUA_SIZES,
-  },
-  {
-    id: "a1a1a1a1-0001-4000-8000-000000000015",
-    kind: "drink",
-    name: "Pepino limón",
-    description: "Verde, fresca y con un toque cítrico que quita la sed.",
-    longDescription:
-      "Pepino con limón: suave, aromática y muy fría. Perfecta a media mañana, entre un taco de arrachera y el siguiente. Elige vaso chico o grande.",
-    ingredients: [],
-    weightGrams: 0,
-    serving: "Agua fresca",
-    allergens: [],
-    priceCents: 2200,
-    imageUrl: "/products/pepino_limon.webp",
-    stock: 50,
-    soldOut: false,
-    isFeatured: false,
-    sortOrder: 13,
-    sizes: AGUA_SIZES,
-  },
-  {
-    id: "a1a1a1a1-0001-4000-8000-000000000016",
-    kind: "drink",
-    name: "Carambola limón",
-    description: "Exótica, ligeramente ácida, con el toque del limón local.",
-    longDescription:
-      "Carambola (fruta estrella) con limón: un sabor distinto al de siempre, fresco y un poco floral. Para quien quiere cambiar de la jamaica sin irse al refresco. Elige chica o grande.",
-    ingredients: [],
-    weightGrams: 0,
-    serving: "Agua fresca",
-    allergens: [],
-    priceCents: 2200,
-    imageUrl: "/products/carambola_limon.webp",
-    stock: 50,
-    soldOut: false,
-    isFeatured: false,
-    sortOrder: 14,
-    sizes: AGUA_SIZES,
+    flavors: [...AGUA_FLAVORS],
   },
   {
     id: "a1a1a1a1-0001-4000-8000-000000000012",

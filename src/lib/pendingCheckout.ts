@@ -11,6 +11,7 @@ export type PendingCheckoutItem = {
   kind: "taco" | "drink";
   tortillas?: 1 | 2;
   size?: DrinkSizeId;
+  flavor?: string;
 };
 
 export type PaymentMethod = "presencial" | "transferencia";

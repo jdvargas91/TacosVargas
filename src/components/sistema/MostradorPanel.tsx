@@ -21,7 +21,7 @@ import { useProducts } from "@/context/ProductsContext";
 import { useToast } from "@/context/ToastContext";
 import type { DrinkSizeId, Product, ProductKind } from "@/data/seedProducts";
 import { cartLineKey, parseCartLineKey } from "@/lib/cart";
-import { formatMxn, formatOrderCode } from "@/lib/format";
+import { formatMxn, formatOrderCode, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/format";
 import { productHasSizes, productPriceLabel, productUnitPrice } from "@/lib/productPricing";
 import { supabase, type OrderItemPayload } from "@/lib/supabase";
 import { personNameError } from "@/lib/validation";
@@ -93,11 +93,8 @@ export function MostradorPanel() {
     () =>
       products.map((product) => {
         const qty = productQtyInCart(cart, product.id);
-        const reserved = productQtyInCart(baselineQty, product.id);
-        const effectiveStock = product.stock + reserved;
-        const available =
-          qty > 0 || (!product.soldOut && effectiveStock > 0) || reserved > 0;
-        return { product, qty, available, max: Math.max(effectiveStock, qty) };
+        const max = product.soldOut ? qty : Math.max(qty, MAX_ORDER_QTY_PER_PRODUCT);
+        return { product, qty, max };
       }),
     [baselineQty, cart, products],
   );
@@ -415,8 +412,8 @@ export function MostradorPanel() {
 
         <div className="min-h-0 flex-1 lg:overflow-y-auto lg:pr-1">
           <div className="grid gap-3 sm:grid-cols-2">
-            {visible.map(({ product, qty, available, max }) => {
-              const locked = !available && qty === 0;
+            {visible.map(({ product, qty, max }) => {
+              const locked = product.soldOut && qty === 0;
               const active = qty > 0;
               return (
                 <article
@@ -445,7 +442,7 @@ export function MostradorPanel() {
                     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       <p className="text-sm font-semibold text-ember">{productPriceLabel(product)}</p>
                       <p className="text-xs text-clay">
-                        {locked ? "Agotado" : `${product.stock} en stock`}
+                        {product.soldOut ? "Agotado" : "Disponible"}
                         {productQtyInCart(baselineQty, product.id)
                           ? ` · ${productQtyInCart(baselineQty, product.id)} en pedido`
                           : ""}

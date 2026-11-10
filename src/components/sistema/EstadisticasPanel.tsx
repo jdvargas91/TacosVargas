@@ -4,7 +4,7 @@ import { formatMxn } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/cn";
 
-type Grain = "day" | "week" | "month";
+type Grain = "day" | "week" | "month" | "all";
 
 type SeriesPoint = {
   key: string;
@@ -63,6 +63,7 @@ const grains: Array<{ id: Grain; label: string }> = [
   { id: "day", label: "Día" },
   { id: "week", label: "Semana" },
   { id: "month", label: "Mes" },
+  { id: "all", label: "Todos" },
 ];
 
 function num(value: unknown) {
@@ -105,7 +106,7 @@ function addMonths(iso: string, months: number) {
 }
 
 function startOfPeriod(grain: Grain, iso: string) {
-  if (grain === "day") return iso;
+  if (grain === "day" || grain === "all") return iso;
   if (grain === "month") return `${iso.slice(0, 7)}-01`;
   const { y, m, d } = parseIso(iso);
   const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
@@ -114,12 +115,14 @@ function startOfPeriod(grain: Grain, iso: string) {
 }
 
 function shiftAnchor(grain: Grain, iso: string, dir: -1 | 1) {
+  if (grain === "all") return iso;
   if (grain === "day") return addDays(iso, dir);
   if (grain === "week") return addDays(iso, dir * 7);
   return addMonths(iso, dir);
 }
 
 function periodLabel(grain: Grain, anchor: string) {
+  if (grain === "all") return "Todas las ventas";
   const { y, m, d } = parseIso(anchor);
   if (grain === "day") return `${d} ${MONTHS[m - 1]} ${y}`;
   if (grain === "month") return `${MONTH_NAMES[m - 1]} ${y}`;
@@ -137,6 +140,7 @@ function periodLabel(grain: Grain, anchor: string) {
 function rankingGrainLabel(grain: Grain) {
   if (grain === "day") return "día";
   if (grain === "week") return "semana";
+  if (grain === "all") return "histórico";
   return "mes";
 }
 
@@ -151,6 +155,10 @@ function soldQtyByKind(products: ProductStat[]) {
 }
 
 function comparisonCopy(grain: Grain, sales: number, previous: number) {
+  if (grain === "all") {
+    if (sales <= 0) return "Aún no hay ventas cobradas en el histórico.";
+    return "Evolución mensual de todas las ventas cobradas.";
+  }
   const previousName =
     grain === "day" ? "el día anterior" : grain === "week" ? "la semana anterior" : "el mes anterior";
   if (previous <= 0 && sales <= 0) return `Igual que ${previousName}`;
@@ -177,6 +185,7 @@ function formatMxnShort(cents: number) {
 
 function seriesAria(grain: Grain, point: SeriesPoint) {
   const amount = formatMxn(point.sales_cents);
+  if (grain === "all") return `${point.label}: ${amount}`;
   if (grain === "month" && /^\d{4}-\d{2}-\d{2}$/.test(point.key)) {
     const { y, m, d } = parseIso(point.key);
     return `${d} de ${MONTH_NAMES[m - 1]} de ${y}: ${amount}`;
@@ -195,7 +204,7 @@ function readableError(message: string) {
 function parseSummary(value: unknown): SalesSummary | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
-  if (row.grain !== "day" && row.grain !== "week" && row.grain !== "month") return null;
+  if (row.grain !== "day" && row.grain !== "week" && row.grain !== "month" && row.grain !== "all") return null;
   if (!row.previous || typeof row.previous !== "object") return null;
   const previous = row.previous as Record<string, unknown>;
 
@@ -295,7 +304,8 @@ function SalesBars({ grain, series }: { grain: Grain; series: SeriesPoint[] }) {
   const reduce = usePrefersReducedMotion();
   const [grown, setGrown] = useState(reduce);
   const max = Math.max(0, ...series.map((point) => point.sales_cents));
-  const title = grain === "day" ? "Ventas por hora" : "Ventas por día";
+  const title =
+    grain === "day" ? "Ventas por hora" : grain === "all" ? "Ventas por mes" : "Ventas por día";
 
   useEffect(() => {
     if (reduce) {
@@ -415,7 +425,7 @@ export function EstadisticasPanel() {
 
   const today = mexicoToday();
   const nextAnchor = shiftAnchor(grain, anchor, 1);
-  const atLatest = startOfPeriod(grain, nextAnchor) > today;
+  const atLatest = grain === "all" || startOfPeriod(grain, nextAnchor) > today;
   const label = summary?.label || periodLabel(grain, anchor);
 
   useEffect(() => {
@@ -486,26 +496,32 @@ export function EstadisticasPanel() {
           })}
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAnchor((current) => shiftAnchor(grain, current, -1))}
-            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-[10px] border border-ink/15 bg-smoke px-3 text-sm font-medium text-ink"
-          >
-            <ChevronLeft size={18} aria-hidden />
-            Anterior
-          </button>
-          <p className="min-w-0 flex-1 text-center text-sm font-semibold text-ink sm:min-w-44">{label}</p>
-          <button
-            type="button"
-            onClick={() => setAnchor((current) => shiftAnchor(grain, current, 1))}
-            disabled={atLatest}
-            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-[10px] border border-ink/15 bg-smoke px-3 text-sm font-medium text-ink disabled:opacity-40"
-          >
-            Siguiente
-            <ChevronRight size={18} aria-hidden />
-          </button>
-        </div>
+        {grain === "all" ? (
+          <p className="min-w-0 text-center text-sm font-semibold text-ink sm:min-w-44 lg:text-right">
+            {label}
+          </p>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAnchor((current) => shiftAnchor(grain, current, -1))}
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-[10px] border border-ink/15 bg-smoke px-3 text-sm font-medium text-ink"
+            >
+              <ChevronLeft size={18} aria-hidden />
+              Anterior
+            </button>
+            <p className="min-w-0 flex-1 text-center text-sm font-semibold text-ink sm:min-w-44">{label}</p>
+            <button
+              type="button"
+              onClick={() => setAnchor((current) => shiftAnchor(grain, current, 1))}
+              disabled={atLatest}
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-[10px] border border-ink/15 bg-smoke px-3 text-sm font-medium text-ink disabled:opacity-40"
+            >
+              Siguiente
+              <ChevronRight size={18} aria-hidden />
+            </button>
+          </div>
+        )}
       </div>
 
       {loading ? (

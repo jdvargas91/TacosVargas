@@ -5,8 +5,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useProducts } from "@/context/ProductsContext";
 import { useSiteContent } from "@/context/SiteContentContext";
-import { formatMxn, isProductAvailable, isWithinServiceHours } from "@/lib/format";
-import { parseCartLineKey, type Tortillas } from "@/lib/cart";
+import { formatMxn, isProductAvailable, isWithinServiceHours, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/format";
+import { parseCartLineKey, resolveFlavorLabel, type Tortillas } from "@/lib/cart";
 import type { DrinkSizeId } from "@/data/seedProducts";
 import {
   LOGIN_ERROR_KEY,
@@ -18,10 +18,11 @@ import { GoogleGateModal } from "@/components/GoogleGateModal";
 import { QtyStepper } from "@/components/QtyStepper";
 import { TortillaPicker } from "@/components/TortillaPicker";
 import { SizePicker } from "@/components/SizePicker";
+import { FlavorPicker } from "@/components/FlavorPicker";
 import { ProductMedia } from "@/components/ProductMedia";
 import { FieldLabel } from "@/components/ui/FieldLabel";
 import { personNameError } from "@/lib/validation";
-import { productHasSizes, productUnitPrice, resolveSize } from "@/lib/productPricing";
+import { productHasFlavors, productHasSizes, productUnitPrice, resolveSize } from "@/lib/productPricing";
 import { cn } from "@/lib/cn";
 
 function tortillaLineLabel(tortillas?: Tortillas) {
@@ -40,7 +41,7 @@ export function OrderBuilder() {
   const navigate = useNavigate();
   const { products } = useProducts();
   const { business } = useSiteContent();
-  const { cart, setQty, setLineTortillas, setLineSize, clear, totalItems } = useCart();
+  const { cart, setQty, setLineTortillas, setLineSize, setLineFlavor, clear, totalItems } = useCart();
   const { user, configured, signInGoogle, loading: authLoading } = useAuth();
 
   const [name, setName] = useState("");
@@ -61,14 +62,17 @@ export function OrderBuilder() {
     return Object.entries(cart)
       .filter(([, qty]) => qty > 0)
       .map(([cartKey, qty]) => {
-        const { productId, size } = parseCartLineKey(cartKey);
+        const { productId, size, flavorSlug } = parseCartLineKey(cartKey);
         const product = products.find((item) => item.id === productId);
         if (!product) return null;
         const tortillas = effectiveTortillas(cartKey, product.kind);
         const drinkSize = productHasSizes(product) ? size ?? "chica" : undefined;
+        const flavor = productHasFlavors(product)
+          ? resolveFlavorLabel(product.flavors, flavorSlug) ?? product.flavors?.[0]
+          : undefined;
         const unitPrice = productUnitPrice(product, drinkSize);
         const sizeMeta = resolveSize(product, drinkSize);
-        return { cartKey, product, qty, tortillas, size: drinkSize, unitPrice, sizeMeta };
+        return { cartKey, product, qty, tortillas, size: drinkSize, flavor, unitPrice, sizeMeta };
       })
       .filter((line): line is NonNullable<typeof line> => line !== null);
   }, [cart, products]);
@@ -133,14 +137,19 @@ export function OrderBuilder() {
   }
 
   function buildPendingItems(): PendingCheckoutItem[] {
-    return lines.map(({ product, qty, tortillas, size, unitPrice, sizeMeta }) => ({
+    return lines.map(({ product, qty, tortillas, size, flavor, unitPrice, sizeMeta }) => ({
       id: product.id,
-      name: sizeMeta ? `${product.name} · ${sizeMeta.label}` : product.name,
+      name: flavor
+        ? `${product.name} · ${flavor}`
+        : sizeMeta
+          ? `${product.name} · ${sizeMeta.label}`
+          : product.name,
       qty,
       unitPriceCents: unitPrice,
       kind: product.kind,
       ...(product.kind === "taco" ? { tortillas: tortillas ?? 2 } : {}),
       ...(size ? { size } : {}),
+      ...(flavor ? { flavor } : {}),
     }));
   }
 
@@ -157,12 +166,15 @@ export function OrderBuilder() {
   }
 
   function setLineQty(cartKey: string, nextQty: number) {
-    const { productId, size } = parseCartLineKey(cartKey);
+    const { productId, size, flavorSlug } = parseCartLineKey(cartKey);
     const product = products.find((item) => item.id === productId);
     if (!product) return;
     if (product.kind === "taco") {
       const t = effectiveTortillas(cartKey, "taco") ?? 2;
       setQty(productId, nextQty, { tortillas: t });
+    } else if (productHasFlavors(product)) {
+      const flavor = resolveFlavorLabel(product.flavors, flavorSlug) ?? product.flavors?.[0];
+      setQty(productId, nextQty, flavor ? { flavor } : undefined);
     } else if (productHasSizes(product)) {
       setQty(productId, nextQty, { size: size ?? "chica" });
     } else {
@@ -183,6 +195,15 @@ export function OrderBuilder() {
     const product = products.find((item) => item.id === productId);
     if (!product || !productHasSizes(product)) return;
     setLineSize(productId, size ?? "chica", next);
+  }
+
+  function changeLineFlavor(cartKey: string, next: string) {
+    const { productId, flavorSlug } = parseCartLineKey(cartKey);
+    const product = products.find((item) => item.id === productId);
+    if (!product || !productHasFlavors(product)) return;
+    const from = resolveFlavorLabel(product.flavors, flavorSlug) ?? product.flavors?.[0];
+    if (!from) return;
+    setLineFlavor(productId, from, next);
   }
 
   async function handleLogin() {
@@ -288,8 +309,8 @@ export function OrderBuilder() {
         ) : (
           <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)] lg:items-start">
             <ul className="space-y-3">
-              {lines.map(({ cartKey, product, qty, tortillas, size, unitPrice, sizeMeta }) => {
-                const available = isProductAvailable(product.soldOut, product.stock);
+              {lines.map(({ cartKey, product, qty, tortillas, size, flavor, unitPrice, sizeMeta }) => {
+                const available = isProductAvailable(product.soldOut);
                 const tortillaLabel = product.kind === "taco" ? tortillaLineLabel(tortillas ?? 2) : null;
                 const pickerValue = (tortillas ?? 2) as Tortillas;
 
@@ -307,8 +328,9 @@ export function OrderBuilder() {
                           <div className="min-w-0">
                             <p className="font-medium leading-snug text-ink">{product.name}</p>
                             <p className="mt-0.5 text-sm text-clay">
-                              {formatMxn(unitPrice)} c/u
+                              {qty} × {formatMxn(unitPrice)}
                               {tortillaLabel ? <span> · {tortillaLabel}</span> : null}
+                              {flavor ? <span> · {flavor}</span> : null}
                               {sizeMeta ? <span> · {sizeMeta.label}</span> : null}
                             </p>
                           </div>
@@ -327,6 +349,14 @@ export function OrderBuilder() {
                         onChange={(next) => changeLineTortillas(cartKey, next)}
                       />
                     ) : null}
+                    {product.flavors?.length && flavor ? (
+                      <FlavorPicker
+                        className="mt-3"
+                        flavors={product.flavors}
+                        value={flavor}
+                        onChange={(next) => changeLineFlavor(cartKey, next)}
+                      />
+                    ) : null}
                     {product.sizes?.length && size ? (
                       <SizePicker
                         className="mt-3"
@@ -339,7 +369,7 @@ export function OrderBuilder() {
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                       <QtyStepper
                         value={qty}
-                        max={available ? product.stock : qty}
+                        max={available ? MAX_ORDER_QTY_PER_PRODUCT : qty}
                         disabled={!available}
                         onChange={(next) => setLineQty(cartKey, next)}
                         label={product.name}
@@ -467,7 +497,7 @@ export function OrderBuilder() {
                 {fieldErrors.name ? <p className="mt-1 text-xs text-ember">{fieldErrors.name}</p> : null}
               </label>
               <label className="mt-4 block text-sm text-clay">
-                <FieldLabel>Notas (sabor de agua, sin cebolla…)</FieldLabel>
+                <FieldLabel>Notas (sin cebolla, extra salsa…)</FieldLabel>
                 <textarea
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}

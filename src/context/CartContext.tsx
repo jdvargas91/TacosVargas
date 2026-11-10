@@ -11,18 +11,26 @@ import {
   type Tortillas,
 } from "@/lib/cart";
 import type { DrinkSizeId } from "@/data/seedProducts";
-import { productHasSizes } from "@/lib/productPricing";
-import { isProductAvailable } from "@/lib/format";
+import { productHasFlavors, productHasSizes } from "@/lib/productPricing";
+import { maxQtyForProduct } from "@/lib/format";
 import { useProducts } from "@/context/ProductsContext";
 
 function lineOptsForProduct(
-  product: { id: string; kind: string; sizes?: { id: DrinkSizeId; label: string; priceCents: number }[] } | undefined,
+  product:
+    | {
+        id: string;
+        kind: string;
+        sizes?: { id: DrinkSizeId; label: string; priceCents: number }[];
+        flavors?: string[];
+      }
+    | undefined,
   opts?: Tortillas | CartLineOpts,
 ): CartLineOpts | undefined {
   if (!product) return undefined;
   if (opts === 1 || opts === 2) return { tortillas: opts };
   if (opts && typeof opts === "object") return opts;
   if (product.kind === "taco") return { tortillas: 2 };
+  if (productHasFlavors(product)) return { flavor: product.flavors![0] };
   if (productHasSizes(product)) return { size: "chica" };
   return undefined;
 }
@@ -35,6 +43,7 @@ type CartContextValue = {
   addQty: (productId: string, delta?: number, opts?: Tortillas | CartLineOpts) => void;
   setLineTortillas: (productId: string, from: Tortillas, to: Tortillas) => void;
   setLineSize: (productId: string, from: DrinkSizeId, to: DrinkSizeId) => void;
+  setLineFlavor: (productId: string, from: string, to: string) => void;
   clear: () => void;
 };
 
@@ -60,7 +69,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       for (const product of products) {
         const total = byProduct.get(product.id) ?? 0;
         if (!total) continue;
-        const max = isProductAvailable(product.soldOut, product.stock) ? product.stock : 0;
+        const max = maxQtyForProduct(product.soldOut);
         if (total > max) {
           let remaining = max;
           for (const key of Object.keys(next)) {
@@ -90,7 +99,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (productId: string, qty: number, opts?: Tortillas | CartLineOpts) => {
       setCart((current) => {
         const product = products.find((item) => item.id === productId);
-        const max = product && isProductAvailable(product.soldOut, product.stock) ? product.stock : 0;
+        const max = product ? maxQtyForProduct(product.soldOut) : 0;
         const key = cartLineKey(productId, lineOptsForProduct(product, opts));
         const others = cartQtyForProduct(current, productId) - (current[key] ?? 0);
         const nextQty = Math.max(0, Math.min(qty, Math.max(0, max - others)));
@@ -108,7 +117,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (productId: string, delta = 1, opts?: Tortillas | CartLineOpts) => {
       setCart((current) => {
         const product = products.find((item) => item.id === productId);
-        const max = product && isProductAvailable(product.soldOut, product.stock) ? product.stock : 0;
+        const max = product ? maxQtyForProduct(product.soldOut) : 0;
         const key = cartLineKey(productId, lineOptsForProduct(product, opts));
         const others = cartQtyForProduct(current, productId) - (current[key] ?? 0);
         const nextQty = Math.max(0, Math.min((current[key] ?? 0) + delta, Math.max(0, max - others)));
@@ -154,6 +163,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setLineFlavor = useCallback((productId: string, from: string, to: string) => {
+    if (from === to) return;
+    setCart((current) => {
+      const fromKey = cartLineKey(productId, { flavor: from });
+      if (!current[fromKey]) return current;
+      const toKey = cartLineKey(productId, { flavor: to });
+      const next: CartMap = {};
+      for (const [key, qty] of Object.entries(current)) {
+        const finalKey = key === fromKey ? toKey : key;
+        next[finalKey] = (next[finalKey] ?? 0) + qty;
+      }
+      writeCart(next);
+      return next;
+    });
+  }, []);
+
   const clear = useCallback(() => {
     writeCart({});
     setCart({});
@@ -170,9 +195,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       addQty,
       setLineTortillas,
       setLineSize,
+      setLineFlavor,
       clear,
     }),
-    [cart, clear, setQty, addQty, setLineTortillas, setLineSize, qtyForProduct],
+    [cart, clear, setQty, addQty, setLineTortillas, setLineSize, setLineFlavor, qtyForProduct],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

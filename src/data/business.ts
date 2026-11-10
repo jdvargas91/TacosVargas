@@ -4,6 +4,7 @@ export const business = {
   slogan: "Un rico sabor para un excelente día",
   phone: "3141606339",
   whatsapp: "5213141606339",
+  email: "vargastacostacos@gmail.com",
   hours: {
     label: "7:30 a.m. a 1:30 p.m.",
     days: "Lunes a sábado",

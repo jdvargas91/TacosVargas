@@ -6,6 +6,7 @@ import { KitchenCrew } from "@/components/KitchenCrew";
 import { MenuSection } from "@/components/MenuSection";
 import { Gallery } from "@/components/Gallery";
 import { ReviewsSection } from "@/components/ReviewsSection";
+import { ContactSection } from "@/components/ContactSection";
 import { Footer } from "@/components/Footer";
 import { BackToTop } from "@/components/BackToTop";
 import { MarqueeBand } from "@/components/MarqueeBand";
@@ -71,8 +72,8 @@ export function Home() {
         <Reveal>
           <MarqueeBand items={products.map((product) => product.name)} />
         </Reveal>
-        <About />
         <MenuSection tacos={tacos} drinks={drinks} />
+        <About />
         <KitchenCrew />
         <Gallery />
         <ReviewsSection />
@@ -81,6 +82,7 @@ export function Home() {
             <LocationMap />
           </Suspense>
         </WhenNear>
+        <ContactSection />
       </main>
       <Footer />
       <BackToTop />

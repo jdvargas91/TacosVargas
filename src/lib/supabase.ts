@@ -86,6 +86,7 @@ export type OrderItemPayload = {
   unitPrice: number;
   tortillas?: 1 | 2 | null;
   size?: DrinkSizeId | null;
+  flavor?: string | null;
 };
 
 export type OrderRow = {
@@ -127,24 +128,48 @@ export function mapProduct(row: ProductRow): Product {
   const name = repairMojibake(row.name);
   const description = repairMojibake(row.description);
   const longFromDb = repairMojibake(row.long_description || "");
-  const sizes = mapSizes(row, seed);
+  // Productos con sabores (Aguas chicas/grandes) ya no usan sizes, aunque la fila vieja los tenga.
+  const sizes = seed?.flavors?.length ? undefined : mapSizes(row, seed);
+  const ingredients = row.ingredients?.length
+    ? row.ingredients.map(repairMojibake)
+    : details.ingredients;
+  const flavors = seed?.flavors?.length
+    ? ingredients.length
+      ? ingredients
+      : [...seed.flavors]
+    : undefined;
   return {
     id: row.id,
     kind: row.kind,
-    name: /[ÃÂ]/.test(row.name) && seed ? seed.name : name,
-    description: /[ÃÂ]/.test(row.description) && seed ? seed.description : description,
-    longDescription: longFromDb || details.longDescription,
-    ingredients: row.ingredients?.length ? row.ingredients.map(repairMojibake) : details.ingredients,
+    name: seed?.flavors?.length ? seed.name : /[ÃÂ]/.test(row.name) && seed ? seed.name : name,
+    description: seed?.flavors?.length
+      ? seed.description
+      : /[ÃÂ]/.test(row.description) && seed
+        ? seed.description
+        : description,
+    longDescription: seed?.flavors?.length
+      ? seed.longDescription
+      : longFromDb || details.longDescription,
+    ingredients: flavors ?? ingredients,
     weightGrams: row.weight_grams ?? details.weightGrams,
-    serving: repairMojibake(row.serving || "") || details.serving,
+    serving: seed?.flavors?.length
+      ? seed.serving
+      : repairMojibake(row.serving || "") || details.serving,
     allergens: row.allergens?.length ? row.allergens.map(repairMojibake) : details.allergens,
-    priceCents: sizes?.length ? Math.min(...sizes.map((s) => s.priceCents)) : row.price_cents,
-    imageUrl: row.image_url || seed?.imageUrl || "/products/camaron_capeado.webp",
+    priceCents: seed?.flavors?.length
+      ? seed.priceCents
+      : sizes?.length
+        ? Math.min(...sizes.map((s) => s.priceCents))
+        : row.price_cents,
+    imageUrl: seed?.flavors?.length
+      ? seed.imageUrl
+      : row.image_url || seed?.imageUrl || "/products/camaron_capeado.webp",
     stock: row.stock,
     soldOut: row.sold_out,
     isFeatured: row.is_featured,
-    sortOrder: row.sort_order,
+    sortOrder: seed?.flavors?.length ? seed.sortOrder : row.sort_order,
     sizes,
+    flavors,
   };
 }
 

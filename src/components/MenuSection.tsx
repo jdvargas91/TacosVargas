@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { MessageCircle } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
 import type { Product } from "@/data/seedProducts";
@@ -148,6 +149,17 @@ export function MenuSection({ tacos, drinks }: { tacos: Product[]; drinks: Produ
             prevLabel="Bebidas anteriores"
             nextLabel="Bebidas siguientes"
           />
+        </div>
+
+        <div className="mt-16 flex flex-col items-start gap-4 border-t border-ink/10 pt-10">
+          <h2 className="font-display text-3xl text-ink md:text-4xl">¿Lo armas aquí o lo platicamos?</h2>
+          <p className="max-w-[52ch] text-clay">
+            El pedido del día sale de esta carta. Para un evento, un pedido especial o una duda, deja el recado.
+          </p>
+          <a href="#contacto" className="btn-accent">
+            <MessageCircle size={18} aria-hidden />
+            Escríbenos
+          </a>
         </div>
       </div>
     </section>

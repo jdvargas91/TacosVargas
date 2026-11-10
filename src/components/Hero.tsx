@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Clock, UtensilsCrossed } from "lucide-react";
+import { Clock, MessageCircle, UtensilsCrossed } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useSiteContent } from "@/context/SiteContentContext";
 
@@ -101,6 +101,10 @@ export function Hero() {
           <a href="#menu" className="btn-accent">
             <UtensilsCrossed size={18} aria-hidden />
             Ver menú
+          </a>
+          <a href="#contacto" className="btn-ghost">
+            <MessageCircle size={18} aria-hidden />
+            Escríbenos
           </a>
         </div>
         <p className="mt-8 inline-flex items-center gap-2 text-sm text-tortilla/80">

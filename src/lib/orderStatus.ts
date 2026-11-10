@@ -10,8 +10,21 @@ export const ORDER_STATUSES: OrderStatus[] = [
   "cancelado",
 ];
 
-/** Estados del flujo operativo. Pagado no exige comprobante. */
-export function orderStatusChoices(source: "web" | "mostrador" | null | undefined): OrderStatus[] {
+/**
+ * Estados del flujo operativo en el selector.
+ * Cancelar va aparte (botón + confirmación), no en esta lista.
+ * Pagado/Cancelado quedan cerrados.
+ */
+export function orderStatusChoices(
+  source: "web" | "mostrador" | null | undefined,
+  current?: OrderStatus | null,
+): OrderStatus[] {
+  if (current === "cancelado") return ["cancelado"];
+  if (current === "entregado") {
+    const paid: OrderStatus[] =
+      source === "mostrador" ? ["en_preparacion", "entregado"] : ["recibido", "en_preparacion", "entregado"];
+    return paid;
+  }
   const base: OrderStatus[] =
     source === "mostrador" ? ["en_preparacion"] : ["recibido", "en_preparacion"];
   base.push("entregado");

@@ -9,6 +9,7 @@ import { Footer } from "@/components/Footer";
 import { QtyStepper } from "@/components/QtyStepper";
 import { TortillaPicker } from "@/components/TortillaPicker";
 import { SizePicker } from "@/components/SizePicker";
+import { FlavorPicker } from "@/components/FlavorPicker";
 import { ProductMedia } from "@/components/ProductMedia";
 import { Seo } from "@/components/Seo";
 import { useCart } from "@/context/CartContext";
@@ -17,8 +18,8 @@ import { CompanionPicks } from "@/components/CompanionPicks";
 import { companionProducts, productPath, relatedProducts, type DrinkSizeId } from "@/data/seedProducts";
 import { useSiteContent } from "@/context/SiteContentContext";
 import type { Tortillas } from "@/lib/cart";
-import { formatMxn, isProductAvailable } from "@/lib/format";
-import { productHasSizes, productUnitPrice } from "@/lib/productPricing";
+import { formatMxn, isProductAvailable, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/format";
+import { productHasFlavors, productHasSizes, productPriceLabel, productUnitPrice } from "@/lib/productPricing";
 import { SITE_URL, absoluteUrl } from "@/lib/site";
 
 export function ProductDetail() {
@@ -30,21 +31,29 @@ export function ProductDetail() {
   const [pick, setPick] = useState(1);
   const [tortillas, setTortillas] = useState<Tortillas>(2);
   const [size, setSize] = useState<DrinkSizeId>("chica");
+  const [flavor, setFlavor] = useState("");
   const [added, setAdded] = useState(false);
 
   useEffect(() => {
     setPick(1);
     setTortillas(2);
     setSize("chica");
+    setFlavor("");
     setAdded(false);
     window.scrollTo(0, 0);
   }, [id]);
 
   useEffect(() => {
+    const options = product?.flavors;
+    if (!options?.length) return;
+    setFlavor((current) => (current && options.includes(current) ? current : options[0]));
+  }, [product?.id, product?.flavors]);
+
+  useEffect(() => {
     if (!product) return;
     const inCart = qtyForProduct(product.id);
-    const remaining = isProductAvailable(product.soldOut, product.stock)
-      ? Math.max(0, product.stock - inCart)
+    const remaining = isProductAvailable(product.soldOut)
+      ? Math.max(0, MAX_ORDER_QTY_PER_PRODUCT - inCart)
       : 0;
     setPick((current) => {
       if (remaining <= 0) return 0;
@@ -82,16 +91,18 @@ export function ProductDetail() {
     );
   }
 
-  const available = isProductAvailable(product.soldOut, product.stock);
+  const available = isProductAvailable(product.soldOut);
   const related = relatedProducts(product, products);
   const companions = companionProducts(product, products);
   const inCart = qtyForProduct(product.id);
   const isTaco = product.kind === "taco";
   const hasSizes = productHasSizes(product);
+  const hasFlavors = productHasFlavors(product);
   const unitPrice = productUnitPrice(product, hasSizes ? size : null);
   const tagsLabel = isTaco ? "Ingredientes" : "Sabores";
-  const showTags = product.ingredients.length > 0;
+  const showTags = isTaco && product.ingredients.length > 0;
   const reduce = useReducedMotion();
+  const selectedFlavor = flavor || product.flavors?.[0] || "";
 
   const canonicalPath = productPath(product.id);
   const productUrl = absoluteUrl(canonicalPath);
@@ -215,20 +226,29 @@ export function ProductDetail() {
               {hasSizes && product.sizes ? (
                 <SizePicker className="mt-8" sizes={product.sizes} value={size} onChange={setSize} />
               ) : null}
+              {hasFlavors && product.flavors ? (
+                <FlavorPicker
+                  className="mt-8"
+                  flavors={product.flavors}
+                  value={selectedFlavor}
+                  onChange={setFlavor}
+                />
+              ) : null}
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <QtyStepper
                   value={pick}
-                  max={available ? Math.max(0, product.stock - inCart) : 0}
+                  max={available ? Math.max(0, MAX_ORDER_QTY_PER_PRODUCT - inCart) : 0}
                   disabled={!available}
                   onChange={setPick}
                   label={product.name}
                 />
                 <button
                   type="button"
-                  disabled={!available || pick < 1}
+                  disabled={!available || pick < 1 || (hasFlavors && !selectedFlavor)}
                   onClick={() => {
                     if (isTaco) addQty(product.id, pick, { tortillas });
+                    else if (hasFlavors) addQty(product.id, pick, { flavor: selectedFlavor });
                     else if (hasSizes) addQty(product.id, pick, { size });
                     else addQty(product.id, pick);
                     setAdded(true);
@@ -255,9 +275,9 @@ export function ProductDetail() {
             </motion.div>
           </div>
 
-          <CompanionPicks current={product} items={companions} />
-
           {related.length > 0 ? <RelatedPicks productKind={product.kind} items={related} /> : null}
+
+          <CompanionPicks current={product} items={companions} />
         </motion.div>
       </main>
       <Footer />
@@ -310,11 +330,7 @@ function RelatedPicks({
                 <ProductMedia src={item.imageUrl} alt={item.name} tone="card" />
                 <div className="p-4">
                   <p className="font-semibold text-ink group-hover:text-ember">{item.name}</p>
-                  <p className="mt-1 text-sm text-ink">
-                    {item.sizes?.length
-                      ? `Desde ${formatMxn(Math.min(...item.sizes.map((s) => s.priceCents)))}`
-                      : formatMxn(item.priceCents)}
-                  </p>
+                  <p className="mt-1 text-sm text-ink">{productPriceLabel(item)}</p>
                 </div>
               </Link>
             </motion.li>

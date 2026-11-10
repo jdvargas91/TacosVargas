@@ -5,6 +5,10 @@ export function productHasSizes(product: Pick<Product, "sizes">): boolean {
   return Boolean(product.sizes && product.sizes.length > 0);
 }
 
+export function productHasFlavors(product: Pick<Product, "flavors">): boolean {
+  return Boolean(product.flavors && product.flavors.length > 0);
+}
+
 export function resolveSize(
   product: Pick<Product, "sizes" | "priceCents">,
   sizeId?: DrinkSizeId | null,
