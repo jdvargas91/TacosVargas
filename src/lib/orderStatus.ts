@@ -21,14 +21,10 @@ export function orderStatusChoices(
 ): OrderStatus[] {
   if (current === "cancelado") return ["cancelado"];
   if (current === "entregado") {
-    const paid: OrderStatus[] =
-      source === "mostrador" ? ["en_preparacion", "entregado"] : ["recibido", "en_preparacion", "entregado"];
-    return paid;
+    return source === "mostrador" ? ["recibido", "entregado"] : ["recibido", "en_preparacion", "entregado"];
   }
-  const base: OrderStatus[] =
-    source === "mostrador" ? ["en_preparacion"] : ["recibido", "en_preparacion"];
-  base.push("entregado");
-  return base;
+  if (source === "mostrador") return ["recibido", "entregado"];
+  return ["recibido", "en_preparacion", "entregado"];
 }
 
 /** Etiquetas claras: "Nuevo" evita confundir con "recibido por el cliente". */
@@ -39,6 +35,12 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   entregado: "Pagado",
   cancelado: "Cancelado",
 };
+
+/** En mostrador "recibido" se muestra como "Registrado": el pedido ya está anotado y solo falta cobrarlo. */
+export function orderStatusLabel(status: OrderStatus, source: string | null | undefined): string {
+  if (source === "mostrador" && status === "recibido") return "Registrado";
+  return ORDER_STATUS_LABELS[status];
+}
 
 export const ORDER_STATUS_TONES: Record<OrderStatus, string> = {
   recibido: "bg-amber-500/15 text-amber-900 border-amber-500/25",

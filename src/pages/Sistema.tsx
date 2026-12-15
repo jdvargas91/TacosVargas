@@ -171,13 +171,13 @@ function SistemaShell() {
           <div className="fixed inset-0 z-50 lg:hidden">
             <button
               type="button"
-              className="absolute inset-0 bg-carbon/40"
+              className="absolute inset-0 bg-carbon/40 backdrop-blur-[3px]"
               aria-label="Cerrar menú"
               onClick={() => setNavOpen(false)}
             />
             <aside
               id="menu-sistema"
-              className="absolute inset-y-0 right-0 flex w-[min(18rem,88vw)] flex-col bg-paper shadow-xl"
+              className="drawer-in-left absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col bg-paper shadow-xl"
             >
               <div className="flex items-center justify-between gap-2 border-b border-ink/10 px-4 py-4">
                 <BrandLogo className="h-9 drop-shadow-none" />
@@ -219,13 +219,7 @@ function SistemaShell() {
         ) : null}
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between gap-3 border-b border-ink/10 bg-paper px-4 py-3 lg:hidden">
-            <div className="min-w-0">
-              <p className="truncate font-display text-2xl leading-none text-ink">{tabMeta[tab].label}</p>
-              <p className="mt-1 truncate text-xs text-clay">
-                {business.name} · {role === "admin" ? "Administrador" : "Vendedor"}
-              </p>
-            </div>
+          <header className="flex items-center justify-start gap-3 border-b border-ink/10 bg-paper px-4 py-3 lg:hidden">
             <button
               type="button"
               className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border border-ink/15"
@@ -236,6 +230,12 @@ function SistemaShell() {
             >
               <Menu size={18} />
             </button>
+            <div className="min-w-0">
+              <p className="truncate font-display text-2xl leading-none text-ink">{tabMeta[tab].label}</p>
+              <p className="mt-1 truncate text-xs text-clay">
+                {business.name} · {role === "admin" ? "Administrador" : "Vendedor"}
+              </p>
+            </div>
           </header>
 
           <main id="contenido" className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-6 md:px-8 md:py-8">
@@ -250,7 +250,7 @@ function SistemaShell() {
               className={
                 tab === "mostrador" || tab === "sitio"
                   ? "min-h-0 min-w-0 flex-1 overflow-hidden"
-                  : "min-h-0 min-w-0 flex-1 overflow-y-auto"
+                  : "min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden"
               }
             >
               {tab === "pedidos" ? <PedidosPanel /> : null}

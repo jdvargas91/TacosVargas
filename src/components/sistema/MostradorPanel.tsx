@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
+  ClipboardList,
   CupSoda,
   FilePlus,
   Minus,
@@ -336,13 +337,8 @@ export function MostradorPanel() {
 
     const payload = data as RpcOrderPayload;
     const createdId = String(payload.id);
-    await supabase
-      .from("orders")
-      .update({ status: "en_preparacion" })
-      .eq("id", createdId)
-      .eq("source", "mostrador");
     const folio = formatOrderCode(payload.order_number, createdId);
-    const okMsg = `Pedido ${folio} abierto · queda en preparación`;
+    const okMsg = `Pedido ${folio} registrado`;
     setMessage(okMsg);
     toast.success("Pedido creado", okMsg);
     setEditingOrderId(createdId);
@@ -364,12 +360,18 @@ export function MostradorPanel() {
                 : "Elige tacos o bebidas; todo suma al mismo ticket."}
             </p>
           </div>
-          {totalItems > 0 && !editingOrderId ? (
-            <button type="button" onClick={clearCart} className="btn-secondary h-10 px-3 text-sm">
-              <RotateCcw size={15} aria-hidden />
-              Limpiar ticket
-            </button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {totalItems > 0 && !editingOrderId ? (
+              <button type="button" onClick={clearCart} className="btn-secondary h-10 px-3 text-sm">
+                <RotateCcw size={15} aria-hidden />
+                Limpiar ticket
+              </button>
+            ) : null}
+            <Link to="/sistema" className="btn-secondary h-10 px-3 text-sm">
+              <ClipboardList size={15} aria-hidden />
+              Ver pedidos
+            </Link>
+          </div>
         </div>
 
         <div
@@ -548,7 +550,7 @@ export function MostradorPanel() {
             <p className="mt-1 text-xs text-clay">
               {editingOrderId
                 ? `Editando ${formatOrderCode(editingOrder?.order_number, editingOrderId)} · cambia cantidades y guarda`
-                : "Nuevo pedido de mostrador · queda en preparación hasta entregarlo"}
+                : "Nuevo pedido de mostrador · queda registrado hasta cobrarlo"}
             </p>
           </div>
 

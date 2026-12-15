@@ -405,6 +405,21 @@ html.nav-open #root {
   box-shadow: 0 12px 28px rgb(30 23 16 / 0.08);
 }
 
+/* Borde como anillo exterior: no lo tapan ni el overflow ni el fondo de los hijos. */
+.order-card {
+  box-shadow:
+    0 0 0 1px rgb(30 23 16 / 0.12),
+    0 12px 28px rgb(30 23 16 / 0.08);
+  transition: box-shadow 0.2s ease;
+}
+
+.order-card:hover,
+.order-card:focus-within {
+  box-shadow:
+    0 0 0 1px rgb(30 23 16 / 0.35),
+    0 12px 28px rgb(30 23 16 / 0.12);
+}
+
 .product-marquee {
   overflow: hidden;
   background: #f8a929;
@@ -470,6 +485,32 @@ html.nav-open #root {
   .status-attention {
     animation: none;
   }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.drawer-in-left {
+  animation: drawer-in-left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drawer-in {
+  animation: drawer-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .product-photo {
