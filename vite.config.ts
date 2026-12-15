@@ -39,6 +39,21 @@ export default defineConfig(({ mode }) => {
     cloudflare({ viteEnvironment: { name: "worker" } }),
     sitemapPlugin(env),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Librerías pesadas en archivos aparte: se cachean entre despliegues y bajan en paralelo.
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return "vendor-react";
+          if (/[\\/]node_modules[\\/](react-router|react-router-dom)[\\/]/.test(id)) return "vendor-router";
+          if (/[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return "vendor-motion";
+          if (/[\\/]node_modules[\\/]@supabase[\\/]/.test(id)) return "vendor-supabase";
+          return undefined;
+        },
+      },
+    },
+  },
   environments: {
     worker: { build: { sourcemap: true } },
   },
