@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { seedReviews, type Review } from "@/data/reviews";
+import type { Review } from "@/data/reviews";
 import { supabase } from "@/lib/supabase";
 import { repairMojibake } from "@/lib/text";
 
@@ -36,12 +36,12 @@ function mapReview(row: ReviewRow): Review {
 }
 
 export function ReviewsProvider({ children }: { children: ReactNode }) {
-  const [reviews, setReviews] = useState<Review[]>(seedReviews);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(Boolean(supabase));
 
   const refresh = useCallback(async () => {
     if (!supabase) {
-      setReviews(seedReviews);
+      setReviews([]);
       setLoading(false);
       return;
     }
@@ -50,7 +50,7 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
       .select("*")
       .order("published_at", { ascending: false });
     if (error || !data) {
-      setReviews(seedReviews);
+      setReviews([]);
     } else {
       setReviews((data as ReviewRow[]).map(mapReview));
     }

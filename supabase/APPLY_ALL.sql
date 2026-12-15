@@ -1932,3 +1932,12 @@ where product.id = ranked.id
   and ranked.n > 1;
 
 create unique index if not exists products_slug_key on public.products (slug);
+
+-- ===== supabase\migrations\20261215020000_remove_sample_reviews.sql =====
+-- Las opiniones del sitio deben venir de clientes reales.
+delete from public.reviews
+where id in (
+  'b1b1b1b1-0001-4000-8000-000000000001',
+  'b1b1b1b1-0001-4000-8000-000000000002',
+  'b1b1b1b1-0001-4000-8000-000000000003'
+);
