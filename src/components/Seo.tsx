@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { useLocation } from "react-router-dom";
 import { useSiteContent } from "@/context/SiteContentContext";
-import { indexableSocialProfiles } from "@/lib/seoCopy";
+import { businessSeoDescription, indexableSocialProfiles } from "@/lib/seoCopy";
 import { SITE_LOCALE, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 
 type SeoProps = {
@@ -48,9 +48,9 @@ export function Seo({
     "@type": "Restaurant",
     "@id": `${SITE_URL}/#restaurant`,
     name: business.name,
-    description,
+    description: businessSeoDescription(business),
     url: SITE_URL,
-    image: imageUrl,
+    image: absoluteUrl(hero.imageDesktop || "/hero.webp"),
     telephone: `+${business.whatsapp}`,
     email: business.email,
     priceRange: "$",

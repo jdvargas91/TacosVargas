@@ -14,7 +14,7 @@ import { Reveal } from "@/components/Reveal";
 import { Seo } from "@/components/Seo";
 import { useProducts } from "@/context/ProductsContext";
 import { useSiteContent } from "@/context/SiteContentContext";
-import { homeSeoTitle } from "@/lib/seoCopy";
+import { businessSeoDescription, homeSeoTitle } from "@/lib/seoCopy";
 
 const LocationMap = lazy(() =>
   import("@/components/LocationMap").then((module) => ({ default: module.LocationMap })),
@@ -64,7 +64,7 @@ export function Home() {
     <>
       <Seo
         title={homeSeoTitle(business)}
-        description={`Taquería en ${business.location.city}, ${business.location.region}: camarón capeado, arrachera, barbacoa y aguas frescas. Recoge en el local. ${business.hours.days} de ${business.hours.label}.`}
+        description={businessSeoDescription(business)}
         path="/"
       />
       <Header />

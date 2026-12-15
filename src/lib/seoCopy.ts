@@ -16,6 +16,18 @@ type SeoPlace = {
   location: { city: string };
 };
 
+type SeoBusiness = {
+  location: { city: string; region: string };
+  hours: { days: string; label: string };
+};
+
+/** Descripción del negocio: meta de la portada y nodo `Restaurant` de todas las páginas. */
+export function businessSeoDescription(business: SeoBusiness) {
+  // El horario ya termina en "p.m."; evita cerrar la frase con un segundo punto.
+  const hours = `${business.hours.days} de ${business.hours.label}`.replace(/\.+$/, "");
+  return `Taquería en ${business.location.city}, ${business.location.region}: camarón capeado, arrachera, barbacoa y aguas frescas. Recoge en el local. ${hours}.`;
+}
+
 /** Portada: la consulta de marca más buscada va al inicio. */
 export function homeSeoTitle(place: SeoPlace) {
   return `${place.legalName} en ${place.location.city} · camarón y desayunos`;

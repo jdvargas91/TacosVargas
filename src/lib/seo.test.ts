@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { seedProducts } from "../data/seedProducts";
 import { loadIndexableProducts } from "./loadCatalog";
-import { homeSeoTitle, indexableSocialProfiles, productSeoTitle } from "./seoCopy";
+import { businessSeoDescription, homeSeoTitle, indexableSocialProfiles, productSeoTitle } from "./seoCopy";
 import { buildSeoManifest, isUnknownProduct, renderSitemap, SITE_ORIGIN } from "./seoManifest";
 import { assignSlugs, productPath, slugify } from "./slug";
 
@@ -134,5 +134,16 @@ describe("títulos", () => {
       productSeoTitle({ name: "Adobada de cerdo", slug: "adobada-de-cerdo" }, place),
       "Adobada de cerdo en Manzanillo · Vargas Tacos",
     );
+  });
+});
+
+describe("descripción del negocio", () => {
+  it("no termina con doble punto", () => {
+    const text = businessSeoDescription({
+      location: { city: "Manzanillo", region: "Colima" },
+      hours: { days: "Lunes a sábado", label: "7:30 a.m. a 1:30 p.m." },
+    });
+    assert.ok(text.endsWith("1:30 p.m."));
+    assert.ok(!text.includes(".."));
   });
 });
