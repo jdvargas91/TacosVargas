@@ -17,6 +17,13 @@ describe("canonicalTarget", () => {
     assert.equal(target("http://vargastacos.com/terminos/"), "https://vargastacos.com/terminos");
   });
 
+  it("redirige /index.html a su carpeta y conserva el query", () => {
+    assert.equal(target("https://vargastacos.com/index.html"), "https://vargastacos.com/");
+    assert.equal(target("https://vargastacos.com/index.html?utm=x"), "https://vargastacos.com/?utm=x");
+    assert.equal(target("https://vargastacos.com/terminos/index.html"), "https://vargastacos.com/terminos");
+    assert.equal(target("https://www.vargastacos.com/index.html"), "https://vargastacos.com/");
+  });
+
   it("conserva la raíz y el query", () => {
     assert.equal(target("https://vargastacos.com/"), null);
     assert.equal(

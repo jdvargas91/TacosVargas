@@ -25,6 +25,11 @@ export function canonicalTarget(input: URL, productPath?: string | null): string
     next.port = "";
   }
 
+  // /index.html (y /ruta/index.html) es la misma página que su carpeta.
+  if (next.pathname.endsWith("/index.html")) {
+    next.pathname = next.pathname.slice(0, -"index.html".length);
+  }
+
   if (next.pathname.length > 1 && next.pathname.endsWith("/")) {
     next.pathname = next.pathname.slice(0, -1);
   }
