@@ -1,4 +1,5 @@
 import { canonicalTarget } from "./canonical";
+import { GOOGLE_REVIEW_URL, REVIEW_PATH } from "./review";
 import { stripCanonical, withNoindex } from "./html";
 import { isUnknownProduct, type SeoManifest } from "../src/lib/seoManifest";
 import {
@@ -189,6 +190,19 @@ export default {
     if (readable) {
       const target = canonicalTarget(url, manifest?.redirects[path] ?? null);
       if (target) return withEdgeHeader(redirect(target, request, 301));
+    }
+
+    // Enlace corto para el QR de reseñas. Temporal (302): el destino puede cambiar.
+    if (readable && path === REVIEW_PATH) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: GOOGLE_REVIEW_URL,
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, nofollow",
+          "X-TV-Edge": "worker",
+        },
+      });
     }
 
     const host = url.hostname;

@@ -7,6 +7,7 @@ Disallow: /cuenta
 Disallow: /mis-pedidos
 Disallow: /pedido
 Disallow: /pedir
+Disallow: /opinion
 
 # Asistentes de IA: permitimos el rastreo de las páginas públicas
 # para que puedan citar y recomendar el negocio.
@@ -19,6 +20,7 @@ Disallow: /cuenta
 Disallow: /mis-pedidos
 Disallow: /pedido
 Disallow: /pedir
+Disallow: /opinion
 
 User-agent: OAI-SearchBot
 Allow: /

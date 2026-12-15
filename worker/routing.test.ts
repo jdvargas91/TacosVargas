@@ -129,3 +129,13 @@ describe("assets inexistentes", () => {
     assert.equal(res.headers.get("cache-control"), "no-store");
   });
 });
+
+describe("enlace corto de reseñas", () => {
+  it("/opinion redirige con 302 a la pestaña de reseñas de Google Maps", async () => {
+    const res = await get("/opinion");
+    assert.equal(res.status, 302);
+    assert.match(res.headers.get("location") ?? "", /^https:\/\/www\.google\.com\/maps\/place\/Tacos\+Vargas\+Tacos/);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.match(res.headers.get("x-robots-tag") ?? "", /noindex/);
+  });
+});

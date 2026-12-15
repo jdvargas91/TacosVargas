@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { CheckCircle2, Clock, Send, Star } from "lucide-react";
+import { CheckCircle2, Clock, ExternalLink, Send, Star } from "lucide-react";
 import { REVIEW_MAX_CHARS, REVIEW_MIN_CHARS, submitOrderReview, type MyReview } from "@/lib/orderReviews";
 import { cn } from "@/lib/cn";
 
@@ -31,17 +31,20 @@ export function OrderReview({
     if (existing.status === "rechazada") return null;
     const published = existing.status === "aprobada";
     return (
-      <p
-        className={cn(
-          "mt-4 inline-flex items-center gap-2 rounded-[10px] border px-3 py-2 text-sm font-medium",
-          published
-            ? "border-emerald-600/25 bg-emerald-500/10 text-emerald-900"
-            : "border-ink/10 bg-paper text-clay",
-        )}
-      >
-        {published ? <CheckCircle2 size={16} aria-hidden /> : <Clock size={16} aria-hidden />}
-        {published ? "Tu opinión ya está publicada. ¡Gracias!" : "Tu opinión está en revisión. Gracias por contarnos."}
-      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <p
+          className={cn(
+            "inline-flex items-center gap-2 rounded-[10px] border px-3 py-2 text-sm font-medium",
+            published
+              ? "border-emerald-600/25 bg-emerald-500/10 text-emerald-900"
+              : "border-ink/10 bg-paper text-clay",
+          )}
+        >
+          {published ? <CheckCircle2 size={16} aria-hidden /> : <Clock size={16} aria-hidden />}
+          {published ? "Tu opinión ya está publicada. ¡Gracias!" : "Tu opinión está en revisión. Gracias por contarnos."}
+        </p>
+        <GoogleReviewLink label="Opinar también en Google" />
+      </div>
     );
   }
 
@@ -49,10 +52,13 @@ export function OrderReview({
     return (
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-dashed border-ink/25 bg-paper/60 px-4 py-3">
         <p className="text-sm text-ink">¿Qué tal estuvo tu pedido? Tu opinión ayuda a otros clientes.</p>
-        <button type="button" onClick={() => setOpen(true)} className="btn-secondary h-11 px-4 text-sm">
-          <Star size={16} aria-hidden />
-          Calificar mi pedido
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setOpen(true)} className="btn-secondary h-11 px-4 text-sm">
+            <Star size={16} aria-hidden />
+            Calificar mi pedido
+          </button>
+          <GoogleReviewLink label="Opinar en Google" />
+        </div>
       </div>
     );
   }
@@ -150,5 +156,20 @@ export function OrderReview({
         </button>
       </div>
     </form>
+  );
+}
+
+function GoogleReviewLink({ label }: { label: string }) {
+  return (
+    <a
+      href="/opinion"
+      target="_blank"
+      rel="noreferrer noopener"
+      className="btn-secondary h-11 px-4 text-sm"
+    >
+      <ExternalLink size={16} aria-hidden />
+      {label}
+      <span className="sr-only"> (se abre en una pestaña nueva)</span>
+    </a>
   );
 }

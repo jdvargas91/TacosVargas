@@ -20,7 +20,7 @@ export const business = {
     street: "México 98, Planta Peletizadora de Pemex",
     label: "México 98, Planta Peletizadora de Pemex, 28219 Manzanillo, Col.",
     landmark: "Próximo a Crucero de Mina GOCSA, cerca de Planta Peletizadora de Pemex",
-    mapsUrl: "https://maps.app.goo.gl/AQ2uWTkkBTAoq5i89",
+    mapsUrl: "https://maps.app.goo.gl/CkUnb28BwfYky4Mh8",
     lat: 19.0880892,
     lng: -104.2798119,
   },

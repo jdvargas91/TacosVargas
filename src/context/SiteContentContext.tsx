@@ -208,7 +208,8 @@ function asBusiness(value: unknown): BusinessContent {
         street: stored.street ?? fallbackBusiness.location.street,
         label: stored.label ?? fallbackBusiness.location.label,
         landmark: stored.landmark ?? fallbackBusiness.location.landmark,
-        mapsUrl: stored.mapsUrl ?? fallbackBusiness.location.mapsUrl,
+        // El enlace anterior apuntaba a unas coordenadas; se cambia por la ficha real del negocio.
+        mapsUrl: stored.mapsUrl === LEGACY_MAPS_URL ? fallbackBusiness.location.mapsUrl : stored.mapsUrl,
         lat: stored.lat ?? fallbackBusiness.location.lat,
         lng: stored.lng ?? fallbackBusiness.location.lng,
       };
@@ -231,6 +232,8 @@ function asBusiness(value: unknown): BusinessContent {
     },
   };
 }
+
+const LEGACY_MAPS_URL = "https://maps.app.goo.gl/AQ2uWTkkBTAoq5i89";
 
 export function SiteContentProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(Boolean(supabase));
