@@ -112,3 +112,20 @@ describe("worker HTML por tipo de ruta", () => {
     assert.match(html, /noindex, nofollow/);
   });
 });
+
+describe("assets inexistentes", () => {
+  it("un 404 de /assets/* no se cachea aunque el binding lo marque immutable", async () => {
+    const immutable404 = {
+      ASSETS: {
+        fetch: async () =>
+          new Response("missing", {
+            status: 404,
+            headers: { "cache-control": "public, max-age=31536000, immutable" },
+          }),
+      },
+    } as unknown as Env;
+    const res = await get("/assets/index-viejo.js", immutable404);
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+  });
+});

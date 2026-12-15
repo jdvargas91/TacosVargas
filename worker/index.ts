@@ -144,7 +144,14 @@ async function serveStaticAsset(
   opts?: { cache?: boolean },
 ): Promise<Response> {
   const asset = await env.ASSETS.fetch(request);
-  if (!asset.ok) return asset;
+  if (!asset.ok) {
+    // Un 404 nunca se cachea: si llega mientras se propaga un despliegue, el
+    // navegador y el borde lo retendrían un año con el Cache-Control "immutable" de /assets/*.
+    if (asset.status < 400) return asset;
+    const headers = new Headers(asset.headers);
+    headers.set("Cache-Control", "no-store");
+    return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+  }
   if (!opts?.cache) return asset;
 
   const cache = cacheControlForAsset(path);
