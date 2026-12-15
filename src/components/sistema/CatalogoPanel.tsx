@@ -8,6 +8,7 @@ import { FieldLabel } from "@/components/ui/FieldLabel";
 import { useProducts } from "@/context/ProductsContext";
 import { useToast } from "@/context/ToastContext";
 import { AGUA_SIZES, type Product, type ProductKind } from "@/data/seedProducts";
+import { slugify } from "@/lib/slug";
 import { productHasSizes, productPriceLabel } from "@/lib/productPricing";
 import { supabase } from "@/lib/supabase";
 
@@ -153,6 +154,7 @@ export function CatalogoPanel() {
         is_featured: form.isFeatured,
         sort_order: nextSort,
         archived: false,
+        slug: slugify(form.name.trim()),
       })
       .select("id")
       .single();

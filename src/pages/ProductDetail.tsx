@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import useEmblaCarousel from "embla-carousel-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ShoppingBag, UtensilsCrossed } from "lucide-react";
@@ -20,19 +20,22 @@ import { useSiteContent } from "@/context/SiteContentContext";
 import type { Tortillas } from "@/lib/cart";
 import { formatMxn, isProductAvailable, MAX_ORDER_QTY_PER_PRODUCT } from "@/lib/format";
 import { productHasFlavors, productHasSizes, productPriceLabel, productUnitPrice } from "@/lib/productPricing";
+import { productSeoTitle } from "@/lib/seoCopy";
 import { SITE_URL, absoluteUrl } from "@/lib/site";
 
 export function ProductDetail() {
-  const { id } = useParams();
+  const { id: key } = useParams();
+  const navigate = useNavigate();
   const { products, loading } = useProducts();
   const { business } = useSiteContent();
   const { qtyForProduct, addQty } = useCart();
-  const product = products.find((item) => item.id === id);
+  const product = products.find((item) => item.slug === key || item.id === key);
   const [pick, setPick] = useState(1);
   const [tortillas, setTortillas] = useState<Tortillas>(2);
   const [size, setSize] = useState<DrinkSizeId>("chica");
   const [flavor, setFlavor] = useState("");
   const [added, setAdded] = useState(false);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     setPick(1);
@@ -41,7 +44,12 @@ export function ProductDetail() {
     setFlavor("");
     setAdded(false);
     window.scrollTo(0, 0);
-  }, [id]);
+  }, [key]);
+
+  useEffect(() => {
+    if (!product || !key || key === product.slug) return;
+    navigate(productPath(product), { replace: true });
+  }, [key, navigate, product]);
 
   useEffect(() => {
     const options = product?.flavors;
@@ -101,15 +109,14 @@ export function ProductDetail() {
   const unitPrice = productUnitPrice(product, hasSizes ? size : null);
   const tagsLabel = isTaco ? "Ingredientes" : "Sabores";
   const showTags = isTaco && product.ingredients.length > 0;
-  const reduce = useReducedMotion();
   const selectedFlavor = flavor || product.flavors?.[0] || "";
 
-  const canonicalPath = productPath(product.id);
+  const canonicalPath = productPath(product);
   const productUrl = absoluteUrl(canonicalPath);
   const basePriceCents = hasSizes && product.sizes?.length
     ? Math.min(...product.sizes.map((s) => s.priceCents))
     : product.priceCents;
-  const seoTitle = `${product.name} en ${business.location.city} · ${business.name}`;
+  const seoTitle = productSeoTitle(product, business);
   const seoDescription = `${product.description} Pídelo en ${business.name}, ${business.location.city}. Recoge en el local.`;
 
   const productLd = {
@@ -326,7 +333,7 @@ function RelatedPicks({
               viewport={{ once: true, margin: "-6%" }}
               transition={{ duration: 0.45, delay: Math.min(index * 0.05, 0.3), ease: [0.22, 1, 0.36, 1] }}
             >
-              <Link to={productPath(item.id)} className="card-shadow group block overflow-hidden rounded-2xl bg-smoke">
+              <Link to={productPath(item)} className="card-shadow group block overflow-hidden rounded-2xl bg-smoke">
                 <ProductMedia src={item.imageUrl} alt={item.name} tone="card" />
                 <div className="p-4">
                   <p className="font-semibold text-ink group-hover:text-ember">{item.name}</p>

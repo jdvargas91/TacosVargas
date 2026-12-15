@@ -1,6 +1,10 @@
+import { canonicalTarget } from "./canonical";
+import { stripCanonical, withNoindex } from "./html";
+import { isUnknownProduct, type SeoManifest } from "../src/lib/seoManifest";
 import {
   isDocumentNavigation,
   isKnownSpaRoute,
+  isPrivateRoute,
   looksLikeStaticAsset,
   normalizePath,
   PERMANENT_REDIRECTS,
@@ -59,28 +63,47 @@ async function fetchHtmlFile(env: Env, request: Request, file: string): Promise<
   return res;
 }
 
-/** Sirve el shell SPA (index.html) o 404.html con el status indicado. */
+type HtmlFile = "/index.html" | "/shell.html" | "/404.html";
+
+/** Sirve un HTML de assets. `noindex` fuerza la meta y la cabecera, y quita la canónica. */
 async function serveHtml(
   env: Env,
   request: Request,
-  file: "/index.html" | "/404.html",
+  file: HtmlFile,
   status: number,
+  opts?: { noindex?: boolean },
 ): Promise<Response> {
   let bodyRes = await fetchHtmlFile(env, request, file);
+  if (!bodyRes.ok && file === "/shell.html") {
+    bodyRes = await fetchHtmlFile(env, request, "/index.html");
+  }
   if (!bodyRes.ok && file === "/404.html") {
+    bodyRes = await fetchHtmlFile(env, request, "/shell.html");
+  }
+  if (!bodyRes.ok) {
     bodyRes = await fetchHtmlFile(env, request, "/index.html");
   }
   if (!bodyRes.ok) {
     bodyRes = await fetchHtmlFile(env, request, "/");
   }
 
+  const noindex = opts?.noindex || status === 404;
   const headers = new Headers(bodyRes.headers);
-  if (status === 404) {
+  headers.delete("content-length");
+  if (noindex) {
     headers.set("Cache-Control", "no-store");
     headers.set("X-Robots-Tag", "noindex, nofollow");
   }
 
-  return new Response(bodyRes.body, {
+  // El shell no debe declarar la canónica de la portada, aunque falte shell.html.
+  const rewrite = noindex || file === "/shell.html";
+  let body: BodyInit | null = bodyRes.body;
+  if (rewrite) {
+    const html = await bodyRes.text();
+    body = noindex ? withNoindex(html) : stripCanonical(html);
+  }
+
+  return new Response(body, {
     status,
     statusText: status === 404 ? "Not Found" : "OK",
     headers,
@@ -137,10 +160,30 @@ async function serveStaticAsset(
   });
 }
 
+async function readSeoManifest(env: Env, request: Request): Promise<SeoManifest | null> {
+  try {
+    const response = await env.ASSETS.fetch(new Request(new URL("/seo-manifest.json", request.url), request));
+    if (!response.ok) return null;
+    const data = (await response.json()) as SeoManifest;
+    if (!data?.redirects || !Array.isArray(data.public)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const path = normalizePath(url.pathname);
+    const readable = request.method === "GET" || request.method === "HEAD";
+    const manifest = readable && path.startsWith("/producto/") ? await readSeoManifest(env, request) : null;
+
+    if (readable) {
+      const target = canonicalTarget(url, manifest?.redirects[path] ?? null);
+      if (target) return withEdgeHeader(redirect(target, request, 301));
+    }
+
     const host = url.hostname;
     const isLocal = host === "localhost" || host === "127.0.0.1";
 
@@ -157,7 +200,11 @@ export default {
       // En el plugin de Vite, /index.html responde 307 → "/". Hay que pedir "/"
       // y devolver ese HTML con 200 para que la URL del navegador siga siendo /login, etc.
       if (isKnownSpaRoute(path)) {
-        return env.ASSETS.fetch(new Request(new URL("/", request.url), request));
+        const spa = await env.ASSETS.fetch(new Request(new URL("/", request.url), request));
+        if (!isPrivateRoute(path)) return spa;
+        const headers = new Headers(spa.headers);
+        headers.set("X-Robots-Tag", "noindex, nofollow");
+        return new Response(spa.body, { status: spa.status, statusText: spa.statusText, headers });
       }
 
       const asset = await env.ASSETS.fetch(request);
@@ -175,13 +222,20 @@ export default {
     const dest = PERMANENT_REDIRECTS[path];
     if (dest) return withEdgeHeader(redirect(dest, request, 301));
 
-    // HTML prerenderizado (home, legales, productos) en la URL canónica sin barra final.
-    const html = await resolveHtmlAsset(env, request, path);
-    if (html) return withEdgeHeader(html);
+    // Un /producto/ que no está en el menú publicado no debe heredar el shell indexable.
+    if (manifest && isUnknownProduct(manifest, path)) {
+      return withEdgeHeader(await serveHtml(env, request, "/404.html", 404));
+    }
 
-    // Ruta conocida de la SPA sin HTML prerenderizado (pedido, login, sistema…).
+    // HTML prerenderizado (home, legales, productos). Las privadas no heredan ese HTML.
+    const html = await resolveHtmlAsset(env, request, path);
+    if (html && !isPrivateRoute(path)) return withEdgeHeader(html);
+
+    // Ruta conocida sin HTML propio: shell neutro. Las privadas llevan noindex en el primer byte.
     if (isKnownSpaRoute(path)) {
-      return withEdgeHeader(await serveHtml(env, request, "/index.html", 200));
+      return withEdgeHeader(
+        await serveHtml(env, request, "/shell.html", 200, { noindex: isPrivateRoute(path) }),
+      );
     }
 
     // Ruta desconocida: HTTP 404 real + página NotFound prerenderizada.

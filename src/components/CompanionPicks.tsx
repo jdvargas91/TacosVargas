@@ -49,7 +49,7 @@ export function CompanionPicks({ current, items }: { current: Product; items: Pr
                 viewport={{ once: true, margin: "-6%" }}
                 transition={{ duration: 0.45, delay: Math.min(index * 0.05, 0.3), ease: [0.22, 1, 0.36, 1] }}
               >
-                <Link to={productPath(item.id)} className="card-shadow group block overflow-hidden rounded-2xl bg-smoke">
+                <Link to={productPath(item)} className="card-shadow group block overflow-hidden rounded-2xl bg-smoke">
                   <ProductMedia src={item.imageUrl} alt={item.name} tone="card" />
                   <div className="p-4">
                     <p className="font-semibold text-ink group-hover:text-ember">{item.name}</p>

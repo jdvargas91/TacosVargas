@@ -4,7 +4,7 @@ import { productPath, seedProducts } from "../data/seedProducts";
 export const PUBLIC_STATIC_ROUTES = ["/", "/terminos", "/privacidad"] as const;
 
 export function publicProductRoutes() {
-  return seedProducts.map((product) => productPath(product.id));
+  return seedProducts.map((product) => productPath(product));
 }
 
 /** Todas las URLs públicas a prerenderizar e incluir en el sitemap. */

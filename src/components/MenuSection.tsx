@@ -34,7 +34,7 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="menu-card relative flex h-full min-w-0 flex-col">
-      <Link to={productPath(product.id)} className="flex h-full min-w-0 flex-col">
+      <Link to={productPath(product)} className="flex h-full min-w-0 flex-col">
         <ProductMedia
           src={product.imageUrl}
           alt=""

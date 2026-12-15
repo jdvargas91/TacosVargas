@@ -6,7 +6,7 @@
  * Las rutas se leen de dist/client/prerender-routes.json (generado en el build).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "playwright";
@@ -115,7 +115,7 @@ async function waitForSeo(page: Page, route: string) {
     { timeout: 15_000 },
   );
   if (route.startsWith("/producto/")) {
-    await page.waitForSelector("#contenido h1", { state: "attached", timeout: 15_000 });
+    await page.waitForSelector("#contenido h1", { state: "attached", timeout: 45_000 });
   } else {
     await page.waitForSelector("#contenido", { state: "attached", timeout: 15_000 });
   }
@@ -123,9 +123,16 @@ async function waitForSeo(page: Page, route: string) {
 
 async function prerenderRoute(page: Page, route: string) {
   const url = `${BASE}${route}`;
+  console.log(`  … ${route}`);
   // `load` (no networkidle): Supabase/fonts/vídeo pueden mantener conexiones abiertas.
   await page.goto(url, { waitUntil: "load", timeout: 60_000 });
-  await waitForSeo(page, route);
+  try {
+    await waitForSeo(page, route);
+  } catch (error) {
+    const text = await page.locator("body").innerText().catch(() => "");
+    console.error(`Sin ficha en ${route}. Texto visible:\n${text.slice(0, 700)}`);
+    throw error;
+  }
 
   // Home: desplazar un poco para que IntersectionObserver cargue secciones cercanas.
   // Usamos string (no función) para que tsx/esbuild no inyecte helpers (__name) en el browser.
@@ -190,6 +197,9 @@ async function main() {
     throw new Error(`No existe ${indexPath}. Ejecuta el build antes del prerender.`);
   }
 
+  // La portada reescribe index.html. El shell original sirve login, pedido y productos nuevos.
+  await copyFile(indexPath, join(DIST, "shell.html"));
+
   const server = await startServer();
   const browser = await chromium.launch({
     headless: true,
@@ -198,6 +208,9 @@ async function main() {
 
   try {
     const page = await browser.newPage();
+    page.on("pageerror", (error) => {
+      console.error("Error de página:", error.message);
+    });
     // Sin carrito ni preferencias: HTML limpio para bots.
     await page.addInitScript(() => {
       try {

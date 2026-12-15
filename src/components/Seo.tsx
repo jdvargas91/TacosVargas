@@ -1,6 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { useLocation } from "react-router-dom";
 import { useSiteContent } from "@/context/SiteContentContext";
+import { indexableSocialProfiles } from "@/lib/seoCopy";
 import { SITE_LOCALE, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 
 type SeoProps = {
@@ -35,17 +36,11 @@ export function Seo({
   const imageUrl = absoluteUrl(image || hero.imageDesktop || "/hero.webp");
   const postalCode = business.location.label.match(/\b\d{5}\b/)?.[0] ?? "28219";
 
-  // Solo incluimos redes sociales con un perfil real (no la URL raíz placeholder).
-  const sameAs = [business.socials.facebook, business.socials.instagram, business.socials.tiktok].filter(
-    (url) => {
-      if (!url) return false;
-      try {
-        return new URL(url).pathname.replace(/\/+$/, "").length > 0;
-      } catch {
-        return false;
-      }
-    },
-  );
+  const sameAs = indexableSocialProfiles([
+    business.socials.facebook,
+    business.socials.instagram,
+    business.socials.tiktok,
+  ]);
 
   // Datos estructurados del negocio (solo en páginas indexables).
   const restaurantLd: Record<string, unknown> = {

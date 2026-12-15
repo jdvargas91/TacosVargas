@@ -1,65 +1,43 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { PUBLIC_STATIC_ROUTES, publicProductRoutes } from "./src/lib/publicRoutes";
+import { loadIndexableProducts } from "./src/lib/loadCatalog";
+import { buildSeoManifest, renderSitemap } from "./src/lib/seoManifest";
 
-const SITE_URL = (process.env.VITE_SITE_URL || "https://vargastacos.com").replace(/\/+$/, "");
-
-/** Genera sitemap.xml en el build del cliente con URLs absolutas y productos. */
-function sitemapPlugin(): Plugin {
+/** Sitemap, prerender y redirecciones UUID → slug a partir del menú publicado. */
+function sitemapPlugin(env: Record<string, string>): Plugin {
   return {
     name: "generate-sitemap",
     apply: "build",
-    writeBundle(options, bundle) {
+    async writeBundle(options, bundle) {
       if (!bundle["index.html"] || !options.dir) return;
 
-      const entries = [
-        ...PUBLIC_STATIC_ROUTES.map((loc) => ({
-          loc,
-          changefreq: loc === "/" ? "weekly" : "yearly",
-          priority: loc === "/" ? "1.0" : "0.3",
-        })),
-        ...publicProductRoutes().map((loc) => ({
-          loc,
-          changefreq: "weekly",
-          priority: "0.8",
-        })),
-      ];
+      const products = await loadIndexableProducts({
+        url: env.VITE_SUPABASE_URL,
+        key: env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY,
+      });
+      const manifest = buildSeoManifest(products);
+      const origin = (env.VITE_SITE_URL || "https://vargastacos.com").replace(/\/+$/, "");
 
-      const urls = entries
-        .map(
-          (url) =>
-            `  <url>\n    <loc>${SITE_URL}${url.loc === "/" ? "/" : url.loc}</loc>\n    <changefreq>${url.changefreq}</changefreq>\n    <priority>${url.priority}</priority>\n  </url>`,
-        )
-        .join("\n");
-
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
-      writeFileSync(join(options.dir, "sitemap.xml"), xml, "utf8");
-
-      // Lista de rutas para scripts/prerender.ts (sin depender de aliases TS en el script).
-      writeFileSync(
-        join(options.dir, "prerender-routes.json"),
-        JSON.stringify(
-          entries.map((e) => e.loc),
-          null,
-          2,
-        ),
-        "utf8",
-      );
+      writeFileSync(join(options.dir, "sitemap.xml"), renderSitemap(manifest, origin), "utf8");
+      writeFileSync(join(options.dir, "prerender-routes.json"), JSON.stringify(manifest.public, null, 2), "utf8");
+      writeFileSync(join(options.dir, "seo-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
     },
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, fileURLToPath(new URL(".", import.meta.url)), "");
+  return {
   plugins: [
     react(),
     tailwindcss(),
     cloudflare({ viteEnvironment: { name: "worker" } }),
-    sitemapPlugin(),
+    sitemapPlugin(env),
   ],
   environments: {
     worker: { build: { sourcemap: true } },
@@ -69,4 +47,5 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+};
 });

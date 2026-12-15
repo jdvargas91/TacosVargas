@@ -1,3 +1,5 @@
+import { slugify } from "../lib/slug";
+
 export type ProductKind = "taco" | "drink";
 
 export type DrinkSizeId = "chica" | "grande";
@@ -46,6 +48,8 @@ export type Product = {
   sizes?: DrinkSize[];
   /** Sabores elegibles en la ficha pública (no cambian el precio). */
   flavors?: string[];
+  /** URL pública estable. No cambia al editar el nombre. */
+  slug: string;
 };
 
 const tacoBase = {
@@ -54,7 +58,7 @@ const tacoBase = {
   allergens: ["Maíz", "Puede contener rastros de soya"],
 };
 
-export const seedProducts: Product[] = [
+const seedProductRows: Omit<Product, "slug">[] = [
   {
     id: "a1a1a1a1-0001-4000-8000-000000000001",
     ...tacoBase,
@@ -261,9 +265,27 @@ export const seedProducts: Product[] = [
   },
 ];
 
-export function productPath(id: string) {
-  return `/producto/${id}`;
-}
+const SEED_SLUGS: Record<string, string> = {
+  "a1a1a1a1-0001-4000-8000-000000000001": "camaron-capeado",
+  "a1a1a1a1-0001-4000-8000-000000000002": "pescado-empanizado",
+  "a1a1a1a1-0001-4000-8000-000000000003": "bistec-de-arrachera",
+  "a1a1a1a1-0001-4000-8000-000000000004": "adobada-de-cerdo",
+  "a1a1a1a1-0001-4000-8000-000000000005": "barbacoa",
+  "a1a1a1a1-0001-4000-8000-000000000006": "chicharron-prensado",
+  "a1a1a1a1-0001-4000-8000-000000000007": "carnitas-de-puerco",
+  "a1a1a1a1-0001-4000-8000-000000000008": "huevo-a-la-mexicana",
+  "a1a1a1a1-0001-4000-8000-000000000010": "aguas-chicas",
+  "a1a1a1a1-0001-4000-8000-000000000011": "aguas-grandes",
+  "a1a1a1a1-0001-4000-8000-000000000012": "coca-cola-de-vidrio",
+  "a1a1a1a1-0001-4000-8000-000000000013": "coca-cola",
+};
+
+export const seedProducts: Product[] = seedProductRows.map((product) => ({
+  ...product,
+  slug: SEED_SLUGS[product.id] ?? slugify(product.name),
+}));
+
+export { productPath } from "../lib/slug";
 
 export function relatedProducts(product: Product, catalog: Product[]) {
   return catalog.filter((item) => item.id !== product.id && item.kind === product.kind);

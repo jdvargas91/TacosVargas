@@ -1,0 +1,33 @@
+{
+  "redirects": {
+    "/producto/a1a1a1a1-0001-4000-8000-000000000001": "/producto/camaron-capeado",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000002": "/producto/pescado-empanizado",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000003": "/producto/bistec-de-arrachera",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000004": "/producto/adobada-de-cerdo",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000005": "/producto/barbacoa",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000006": "/producto/chicharron-prensado",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000007": "/producto/carnitas-de-puerco",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000008": "/producto/huevo-a-la-mexicana",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000010": "/producto/aguas-chicas",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000011": "/producto/aguas-grandes",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000012": "/producto/coca-cola-de-vidrio",
+    "/producto/a1a1a1a1-0001-4000-8000-000000000013": "/producto/coca-cola"
+  },
+  "public": [
+    "/",
+    "/terminos",
+    "/privacidad",
+    "/producto/camaron-capeado",
+    "/producto/pescado-empanizado",
+    "/producto/bistec-de-arrachera",
+    "/producto/adobada-de-cerdo",
+    "/producto/barbacoa",
+    "/producto/chicharron-prensado",
+    "/producto/carnitas-de-puerco",
+    "/producto/huevo-a-la-mexicana",
+    "/producto/aguas-chicas",
+    "/producto/aguas-grandes",
+    "/producto/coca-cola-de-vidrio",
+    "/producto/coca-cola"
+  ]
+}

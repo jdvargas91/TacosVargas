@@ -34,6 +34,15 @@ export function isKnownSpaRoute(pathname: string): boolean {
   return PATTERNS.some((re) => re.test(path));
 }
 
+const PRIVATE_EXACT = new Set(["/pedido", "/mis-pedidos", "/cuenta", "/login", "/sistema"]);
+
+/** Rutas de operación: no deben indexarse ni heredar la canónica de la portada. */
+export function isPrivateRoute(pathname: string): boolean {
+  const path = normalizePath(pathname);
+  if (PRIVATE_EXACT.has(path)) return true;
+  return path.startsWith("/sistema/");
+}
+
 /** True si parece un archivo estático / módulo (no una ruta HTML de la SPA). */
 export function looksLikeStaticAsset(pathname: string): boolean {
   const path = normalizePath(pathname);

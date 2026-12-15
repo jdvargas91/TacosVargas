@@ -7,6 +7,7 @@ import {
   type DrinkSizeId,
   type Product,
 } from "@/data/seedProducts";
+import { slugify } from "@/lib/slug";
 import { repairMojibake } from "@/lib/text";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -66,6 +67,8 @@ export type ProductRow = {
   sort_order: number;
   archived?: boolean | null;
   sizes?: DrinkSize[] | null;
+  slug?: string | null;
+  slug_aliases?: string[] | null;
 };
 
 export type Fulfillment = "pickup" | "delivery";
@@ -170,6 +173,7 @@ export function mapProduct(row: ProductRow): Product {
     sortOrder: seed?.flavors?.length ? seed.sortOrder : row.sort_order,
     sizes,
     flavors,
+    slug: row.slug?.trim() || seed?.slug || slugify(name),
   };
 }
 
