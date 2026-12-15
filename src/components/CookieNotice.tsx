@@ -42,9 +42,9 @@ export function CookieNotice() {
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-[68ch]">
-          <h2 id={titleId} className="font-display text-2xl text-ink">
+          <p id={titleId} className="font-display text-2xl text-ink">
             Cookies
-          </h2>
+          </p>
           <p className="mt-2 text-sm leading-relaxed text-clay">
             Guardamos en este navegador lo necesario para tu pedido y tu sesión. El mapa de la ubicación pide imágenes a
             OpenStreetMap y solo se carga si lo aceptas.

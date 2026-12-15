@@ -45,7 +45,7 @@ export function Footer() {
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-8 border-b border-tortilla/40 pb-10 md:flex-row md:items-end md:justify-between">
           <div className="max-w-[28rem]">
-            <h2 className="font-display text-4xl text-tortilla md:text-5xl">Escríbenos</h2>
+            <p className="font-display text-4xl text-tortilla md:text-5xl">Escríbenos</p>
             <span className="mark" aria-hidden />
             <p className="mt-5 text-tortilla/80">
               Dudas, pedidos especiales y eventos. El recado sale cuando tú lo mandes, por WhatsApp o por correo.

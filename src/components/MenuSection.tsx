@@ -142,7 +142,7 @@ export function MenuSection({ tacos, drinks }: { tacos: Product[]; drinks: Produ
             products={drinks}
             heading={
               <Reveal>
-                <h3 className="font-display text-4xl text-ink md:text-5xl">Aguas y refrescos</h3>
+                <h2 className="font-display text-4xl text-ink md:text-5xl">Aguas y refrescos</h2>
                 <span className="mark" aria-hidden />
               </Reveal>
             }
@@ -152,7 +152,7 @@ export function MenuSection({ tacos, drinks }: { tacos: Product[]; drinks: Produ
         </div>
 
         <div className="mt-16 flex flex-col items-start gap-4 border-t border-ink/10 pt-10">
-          <h2 className="font-display text-3xl text-ink md:text-4xl">¿Lo armas aquí o lo platicamos?</h2>
+          <h3 className="font-display text-3xl text-ink md:text-4xl">Pedidos especiales y eventos</h3>
           <p className="max-w-[52ch] text-clay">
             El pedido del día sale de esta carta. Para un evento, un pedido especial o una duda, deja el recado.
           </p>

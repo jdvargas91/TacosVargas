@@ -95,7 +95,7 @@ export function Hero() {
         transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
       >
         <h1 className="sr-only">
-          {business.name} — tacos de camarón capeado, arrachera y desayunos en {business.location.city}
+          {business.legalName} en {business.location.city}: camarón capeado, arrachera y desayunos
         </h1>
         <div className="flex flex-wrap items-center gap-3">
           <a href="#menu" className="btn-accent">
