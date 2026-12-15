@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
@@ -35,7 +35,15 @@ function redirectPostLoginIfNeeded() {
   }
 }
 
+/** Páginas que se ven igual con o sin sesión: al salir no hace falta cambiar de página. */
+function isPublicPath(path: string) {
+  return path === "/" || path === "/terminos" || path === "/privacidad" || path.startsWith("/producto/");
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // Mientras se cierra sesión desde una página privada no se actualiza el estado:
+  // si no, la página (Mis pedidos, Cuenta, Sistema) mostraría el aviso "Continuar con Google" antes de salir.
+  const leavingRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<UserRole>("cliente");
@@ -94,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" && leavingRef.current) return;
       void sync(session?.user ?? null);
       // Solo SIGNED_IN (OAuth recién hecho). INITIAL_SESSION en cada carga del home
       // no debe expulsar al staff de / hacia /cuenta.
@@ -134,7 +143,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         if (!supabase) return;
         sessionStorage.removeItem(OAUTH_PENDING_KEY);
-        await supabase.auth.signOut();
+        const leaving = !isPublicPath(window.location.pathname);
+        leavingRef.current = leaving;
+        try {
+          await supabase.auth.signOut();
+        } catch (error) {
+          leavingRef.current = false;
+          throw error;
+        }
+        // Desde una página privada se vuelve al inicio con una carga limpia, sin pasar por el aviso de acceso.
+        if (leaving) window.location.replace("/");
       },
     }),
     [displayName, isAdmin, isStaff, isVendedor, loading, role, user],
