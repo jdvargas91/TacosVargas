@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Review } from "@/data/reviews";
+import type { Review, ReviewStatus } from "@/data/reviews";
 import { supabase } from "@/lib/supabase";
 import { repairMojibake } from "@/lib/text";
 
@@ -10,6 +10,8 @@ type ReviewsContextValue = {
   refresh: () => Promise<void>;
   save: (reviews: Review[]) => void;
   upsert: (review: Review) => Promise<void>;
+  /** Modera una opinión de cliente: aprobada se publica, rechazada queda oculta. */
+  moderate: (id: string, status: Exclude<ReviewStatus, "pendiente">) => Promise<void>;
   remove: (id: string) => Promise<void>;
 };
 
@@ -22,6 +24,9 @@ type ReviewRow = {
   text: string;
   published_at: string;
   visible: boolean;
+  status?: ReviewStatus | null;
+  source?: "admin" | "cliente" | null;
+  order_id?: string | null;
 };
 
 function mapReview(row: ReviewRow): Review {
@@ -32,6 +37,9 @@ function mapReview(row: ReviewRow): Review {
     text: repairMojibake(row.text),
     publishedAt: row.published_at,
     visible: row.visible,
+    status: row.status ?? "aprobada",
+    source: row.source ?? "admin",
+    orderId: row.order_id ?? null,
   };
 }
 
@@ -77,6 +85,7 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
         text: review.text,
         published_at: review.publishedAt,
         visible: review.visible,
+        status: review.visible ? "aprobada" : (review.status ?? "aprobada"),
         updated_at: new Date().toISOString(),
       };
       if (payload.id) {
@@ -92,6 +101,19 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
         });
         if (error) throw error;
       }
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const moderate = useCallback(
+    async (id: string, status: Exclude<ReviewStatus, "pendiente">) => {
+      if (!supabase) return;
+      const { error } = await supabase
+        .from("reviews")
+        .update({ status, visible: status === "aprobada", updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) throw error;
       await refresh();
     },
     [refresh],
@@ -116,14 +138,15 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       reviews,
-      visibleReviews: reviews.filter((review) => review.visible),
+      visibleReviews: reviews.filter((review) => review.visible && (review.status ?? "aprobada") === "aprobada"),
       loading,
       refresh,
       save,
       upsert,
+      moderate,
       remove,
     }),
-    [loading, refresh, remove, reviews, save, upsert],
+    [loading, moderate, refresh, remove, reviews, save, upsert],
   );
 
   return <ReviewsContext.Provider value={value}>{children}</ReviewsContext.Provider>;

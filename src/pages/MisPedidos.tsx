@@ -18,6 +18,8 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Seo } from "@/components/Seo";
 import { GoogleGateModal } from "@/components/GoogleGateModal";
+import { OrderReview } from "@/components/OrderReview";
+import { fetchMyReviews, reviewAuthorName, type MyReview } from "@/lib/orderReviews";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { formatMxn, formatOrderCode } from "@/lib/format";
@@ -34,10 +36,11 @@ import { FieldLabel } from "@/components/ui/FieldLabel";
 import { cn } from "@/lib/cn";
 
 export function MisPedidos() {
-  const { user, loading, isStaff, signInGoogle, configured } = useAuth();
+  const { user, loading, isStaff, signInGoogle, configured, displayName } = useAuth();
   const { business } = useSiteContent();
   const { clear } = useCart();
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [myReviews, setMyReviews] = useState<MyReview[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginBusy, setLoginBusy] = useState(false);
@@ -114,6 +117,11 @@ export function MisPedidos() {
         else setOrders((data as OrderRow[]) ?? []);
       });
   }, [user, successMsg]);
+
+  useEffect(() => {
+    if (!user) return;
+    void fetchMyReviews(user.id).then(setMyReviews);
+  }, [user]);
 
   async function handleLogin() {
     setLoginError(null);
@@ -574,6 +582,16 @@ export function MisPedidos() {
                       <span className="text-xl font-bold tabular-nums text-ink">{formatMxn(order.total_cents)}</span>
                     </div>
                   </div>
+
+                  {order.status === "entregado" && user ? (
+                    <OrderReview
+                      orderId={order.id}
+                      userId={user.id}
+                      author={reviewAuthorName(displayName)}
+                      existing={myReviews.find((review) => review.orderId === order.id)}
+                      onSubmitted={(review) => setMyReviews((current) => [...current, review])}
+                    />
+                  ) : null}
 
                   {canCancel ? (
                     <div className="mt-4 flex justify-end border-t border-ink/8 pt-4">

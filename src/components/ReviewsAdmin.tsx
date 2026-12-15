@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff, Pencil, Plus, Save, Star, Trash2, X } from "lucide-react";
+import { Check, Eye, EyeOff, Pencil, Plus, Save, ShieldCheck, Star, Trash2, X } from "lucide-react";
 import { DateField } from "@/components/ui/DateField";
 import { FieldLabel } from "@/components/ui/FieldLabel";
 import { Select } from "@/components/ui/Select";
@@ -25,11 +25,31 @@ const ratingOptions = [5, 4, 3, 2, 1].map((n) => ({
 }));
 
 export function ReviewsAdmin() {
-  const { reviews, upsert, remove } = useReviews();
+  const { reviews, upsert, remove, moderate } = useReviews();
   const toast = useToast();
   const [draft, setDraft] = useState<Review>(emptyReview());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const pending = reviews.filter((review) => review.status === "pendiente");
+  const listed = reviews.filter((review) => (review.status ?? "aprobada") === "aprobada");
+
+  async function decide(review: Review, status: "aprobada" | "rechazada") {
+    setBusyId(review.id);
+    try {
+      await moderate(review.id, status);
+      toast.success(
+        status === "aprobada" ? "Opinión publicada" : "Opinión rechazada",
+        status === "aprobada"
+          ? `La opinión de ${review.author} ya se ve en el sitio.`
+          : `La opinión de ${review.author} no se publicará.`,
+      );
+    } catch (err) {
+      toast.error("Opinión no actualizada", err instanceof Error ? err.message : "No se pudo guardar");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   function startEdit(review: Review) {
     setEditingId(review.id);
@@ -70,6 +90,55 @@ export function ReviewsAdmin() {
   return (
     <div className="mt-2 space-y-8">
       {error ? <p className="text-ember">{error}</p> : null}
+
+      {pending.length > 0 ? (
+        <section aria-labelledby="opiniones-pendientes" className="space-y-3">
+          <h2 id="opiniones-pendientes" className="flex items-center gap-2 font-display text-2xl text-ink">
+            <ShieldCheck size={22} className="text-ember" aria-hidden />
+            Por revisar
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-terracotta px-2 text-sm font-bold text-white">
+              {pending.length}
+            </span>
+          </h2>
+          <p className="text-sm text-clay">
+            Opiniones de clientes con un pedido Pagado. Se publican solo cuando las apruebas.
+          </p>
+          <ul className="space-y-3">
+            {pending.map((review) => (
+              <li key={review.id} className="rounded-[10px] border-2 border-terracotta/40 bg-smoke p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-display text-xl leading-none text-ink">{review.author}</p>
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-ink">
+                    <Star size={14} className="fill-gold text-gold" aria-hidden />
+                    {review.rating} de 5
+                  </span>
+                </div>
+                <p className="mt-3 text-base leading-relaxed text-ink">{review.text}</p>
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:flex">
+                  <button
+                    type="button"
+                    disabled={busyId === review.id}
+                    onClick={() => void decide(review, "aprobada")}
+                    className="btn-accent h-11 px-4 text-sm"
+                  >
+                    <Check size={16} aria-hidden />
+                    Aprobar y publicar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === review.id}
+                    onClick={() => void decide(review, "rechazada")}
+                    className="btn-secondary h-11 px-4 text-sm"
+                  >
+                    <X size={16} aria-hidden />
+                    Rechazar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <form
         className="card-shadow grid gap-4 rounded-[10px] border border-ink/8 bg-smoke p-5 md:p-6"
@@ -141,7 +210,7 @@ export function ReviewsAdmin() {
       </form>
 
       <ul className="space-y-4">
-        {reviews.map((review) => (
+        {listed.map((review) => (
           <li key={review.id} className="card-shadow rounded-[10px] border border-ink/8 bg-smoke p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <p className="font-display text-xl leading-none text-ink">{review.author}</p>

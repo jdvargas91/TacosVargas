@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && vite build && pnpm prerender",
     "build:no-prerender": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json && vite build",
     "prerender": "tsx scripts/prerender.ts",
-    "test": "node --import tsx --test worker/canonical.test.ts worker/routing.test.ts worker/manifest.test.ts src/lib/seo.test.ts",
+    "test": "node --import tsx --test worker/canonical.test.ts worker/routing.test.ts worker/manifest.test.ts src/lib/seo.test.ts src/lib/reviewAuthor.test.ts",
     "preview": "vite preview",
     "deploy": "pnpm build && wrangler deploy",
     "cf-typegen": "wrangler types"
